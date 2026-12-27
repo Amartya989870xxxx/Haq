@@ -8,13 +8,14 @@ import { GmailButton, type Gmail } from "./gmail-button";
 import { Icon } from "./icons";
 
 export type Answer =
-  | { covered: false }
+  | { covered: false; waiting?: boolean } // waiting: there is a rule, but nobody has signed it off
   | {
       covered: true;
       owed: string;
       steps: string[];
       complaint: string;
       source: string;
+      reviewed?: boolean; // by a legal professional. Missing in answers saved before this was recorded.
       // Not shown. Sent back with the next message, so Haq remembers what was already said.
       quotes: Record<string, string | null>;
       follows: boolean; // about the same flight as the message before it
@@ -35,8 +36,8 @@ export function AnswerView(props: Props) {
   if (answer.covered) return <CoveredAnswer {...props} answer={answer} />;
   return (
     <section className="appear rounded-2xl border border-line bg-cream p-5">
-      <h3 className="text-xl font-semibold text-navy">{t.uncoveredTitle}</h3>
-      <p className="mt-1">{t.uncovered}</p>
+      <h3 className="text-xl font-semibold text-navy">{answer.waiting ? t.waitingTitle : t.uncoveredTitle}</h3>
+      <p className="mt-1">{answer.waiting ? t.waiting : t.uncovered}</p>
     </section>
   );
 }
@@ -120,7 +121,10 @@ function CoveredAnswer({ t, answer, language, animate, onAddDetails, gmail, turn
       </section>
 
       <footer data-guide="source" inert={!done} className={`border-l-4 border-blue pl-4 delay-150 ${fade(done)}`}>
-        <h3 className="font-semibold text-navy">{t.source}</h3>
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <h3 className="font-semibold text-navy">{t.source}</h3>
+          {!answer.reviewed && <p className="text-base font-medium text-charcoal">{t.unreviewed}</p>}
+        </div>
         <p lang="en" className="text-base text-slate">{answer.source}</p>
         {link && (
           <a href={link} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-medium text-cobalt underline underline-offset-4 hover:text-navy">

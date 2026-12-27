@@ -1,4 +1,5 @@
 // Splits the finished answer for display. The words are never changed or dropped.
+import { SOURCES } from "./register/sources.ts";
 
 // How the answer engine starts its "I need to know" sentence in each language.
 export const NEED_PREFIXES = [
@@ -26,10 +27,7 @@ export function countWords(text: string) {
   return text.match(/\S+/g)?.length ?? 0;
 }
 
-const DGCA_CANCELLATION = "DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4";
-
+// The official document that an answer names, or null when it is not in the register.
 export function sourceLink(source: string) {
-  return source.startsWith(DGCA_CANCELLATION)
-    ? "https://www.dgca.gov.in/digigov-portal/Upload?attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D&flag=iframeAttachView"
-    : null;
+  return Object.values(SOURCES).find(({ citation }) => source.startsWith(citation))?.url ?? null;
 }

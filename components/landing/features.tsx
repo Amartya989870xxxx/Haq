@@ -43,8 +43,8 @@ export function Features() {
         </Tile>
         <Tile look="bg-cream text-navy" title="Rights in plain words" text="What the rule says about your flight, and the official document it comes from.">
           <div className="amount">
-            <p className="amount-big"><Pen stroke="circle">₹7,500</Pen></p>
-            <p>or booked one-way basic fare plus airline fuel charge, <b>whichever is less</b></p>
+            <p className="amount-big"><Pen stroke="circle">Check your applicable compensation.</Pen></p>
+            <p>It depends on your flight and on the official rule.</p>
             <p className="amount-source"><Icon name="document" className="size-5" />{answer.source.split(", Part")[0]}</p>
           </div>
         </Tile>

@@ -15,6 +15,7 @@ const env = {
   HAQ_TEST_URL: url,
   APP_ORIGIN: url,
   SARVAM_API_KEY: "fake",
+  HAQ_UNREVIEWED_RULES: "local", // a production build refuses rules nobody has signed off
   GOOGLE_CLIENT_ID: "fake",
   GOOGLE_CLIENT_SECRET: "fake",
   GMAIL_STORE: "local",

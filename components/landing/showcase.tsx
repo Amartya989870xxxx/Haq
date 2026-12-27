@@ -22,7 +22,7 @@ export function Showcase() {
       <div className="devices">
         <div className="browser">
           <p aria-hidden="true"><i /><i /><i /></p>
-          <Image src={desktop} alt="Haq on a computer. It answers a question about a cancelled flight with what the airline owes and three steps to take." sizes="(min-width: 100rem) 76rem, 80vw" placeholder="blur" />
+          <Image src={desktop} alt="Haq on a computer. It answers a question about a cancelled flight with what the airline must offer, and asks for one missing detail." sizes="(min-width: 100rem) 76rem, 80vw" placeholder="blur" />
         </div>
         <Phone src={stepsHindi} alt="The same kind of answer in Hindi on a phone, showing the steps and the complaint letter." className="devices-phone" />
       </div>

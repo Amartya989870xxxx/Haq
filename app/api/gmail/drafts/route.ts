@@ -2,9 +2,10 @@
 import { gmailConfig } from "../../../../lib/gmail/config.ts";
 import { createDraft, GoogleError, refreshAccess } from "../../../../lib/gmail/google.ts";
 import { buildDraft, SUBJECTS } from "../../../../lib/gmail/message.ts";
-import { findAirline, OTHER_AIRLINE } from "../../../../lib/gmail/recipients.ts";
+import { firstRecipient, OTHER_AIRLINE } from "../../../../lib/gmail/recipients.ts";
 import { clearCookie, isSameOrigin, loadSession, logFailure, reply } from "../../../../lib/gmail/session.ts";
 import { openStore } from "../../../../lib/gmail/store/index.ts";
+import { findAirline } from "../../../../lib/register/contacts.ts";
 
 export const maxDuration = 45;
 const MAX_LETTER = 6000;
@@ -16,7 +17,7 @@ function parse(text: string) {
     if (typeof language !== "string" || !Object.hasOwn(SUBJECTS, language)) return null;
     if (typeof airline !== "string" || (airline !== OTHER_AIRLINE && !findAirline(airline))) return null;
     // The page sends an airline, never an address. Only our verified list can fill in "To".
-    return { complaint, subject: SUBJECTS[language as keyof typeof SUBJECTS], to: findAirline(airline)?.email ?? null };
+    return { complaint, subject: SUBJECTS[language as keyof typeof SUBJECTS], to: firstRecipient(airline) };
   } catch {
     return null;
   }

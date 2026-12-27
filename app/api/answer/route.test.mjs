@@ -11,6 +11,7 @@ let calls;
 
 beforeEach(() => {
   process.env.SARVAM_API_KEY = "test-key";
+  process.env.HAQ_UNREVIEWED_RULES = "local";
   console.error = () => {};
   calls = 0;
 });

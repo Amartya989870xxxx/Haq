@@ -48,7 +48,7 @@ It sends a wrong verifier on purpose. `PASS` means Google refused it.
 
 ## Recipient addresses
 
-`lib/gmail/recipients.ts` is the only source for "To". An address goes in only after someone reads it on the airline's own website, with the page and date beside it. Otherwise it stays `null`: "To" is left empty and the page says so. Re-check the list regularly.
+"To" is only ever the first complaint step in `lib/register/contacts.ts` (see `register.md`). Some airlines take first complaints only on their website. For them, and for airlines not listed, "To" stays empty. For the first group the page links to the airline's support page instead of offering a draft.
 
 ## Before production
 

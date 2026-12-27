@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AIRLINES, findAirline, OTHER_AIRLINE } from "@/lib/gmail/recipients";
+import { firstRecipient, OTHER_AIRLINE } from "@/lib/gmail/recipients";
 import type { Language, Text } from "@/lib/i18n";
+import { AIRLINES, findAirline } from "@/lib/register/contacts";
 
 export type GmailResult = "connected" | "denied" | "permission" | "failed";
 export type Gmail = {
@@ -17,7 +18,7 @@ type Notice = keyof Text["gmail"]["notices"];
 type Props = { t: Text; gmail: Gmail; turnId: string; language: Language; complaint: string };
 
 const link = "font-medium text-cobalt underline underline-offset-4 hover:text-navy";
-const primary = "min-h-11 rounded-full bg-navy px-5 font-medium text-white transition-colors enabled:hover:bg-navy-light disabled:opacity-50";
+const primary = "min-h-11 rounded-full bg-navy px-5 font-medium text-white transition-colors not-disabled:hover:bg-navy-light disabled:opacity-50";
 
 export function GmailButton({ t, gmail, turnId, language, complaint }: Props) {
   const returned = gmail.returned?.turnId === turnId ? gmail.returned : null;
@@ -26,6 +27,9 @@ export function GmailButton({ t, gmail, turnId, language, complaint }: Props) {
   const [working, setWorking] = useState(false);
   const box = useRef<HTMLElement>(null);
   const airline = findAirline(airlineId);
+  const email = firstRecipient(airlineId);
+  // Some airlines take a first complaint only on their website. A draft would have nowhere right to go.
+  const website = airline?.first.by === "website" ? airline.first.url : null;
   const cameBack = returned !== null;
 
   useEffect(() => {
@@ -85,26 +89,27 @@ export function GmailButton({ t, gmail, turnId, language, complaint }: Props) {
 
       {airlineId && (
         <p className="mt-3 break-words text-base">
-          {airline?.email ? (
+          {email ? (
             <>
-              {t.gmail.to} <strong className="font-semibold">{airline.email}</strong>.{" "}
+              {t.gmail.to} <strong className="font-semibold">{email}</strong>.{" "}
             </>
           ) : (
-            <>{t.gmail.noAddress} </>
+            <>{airline ? t.gmail.website(airline.name) : t.gmail.noAddress} </>
           )}
           {airline && (
-            <a href={airline.page} target="_blank" rel="noreferrer" className={link}>{airline.email ? t.gmail.addressSource : t.gmail.findAddress}</a>
+            <a href={airline.page} target="_blank" rel="noreferrer" className={link}>{email ? t.gmail.addressSource : t.gmail.stepsSource}</a>
           )}
         </p>
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
+        {website && <a href={website} target="_blank" rel="noreferrer" className={`${primary} inline-flex items-center`}>{t.gmail.openWebsite}</a>}
         {gmail.connected ? (
           <>
-            <button type="button" onClick={saveDraft} disabled={!airlineId || working} className={primary}>{working ? t.gmail.working : t.gmail.save}</button>
+            {!website && <button type="button" onClick={saveDraft} disabled={!airlineId || working} className={primary}>{working ? t.gmail.working : t.gmail.save}</button>}
             <button type="button" onClick={disconnect} disabled={working} className="min-h-11 text-base text-slate underline underline-offset-4 hover:text-navy">{t.gmail.disconnect}</button>
           </>
-        ) : (
+        ) : !website && (
           <form
             method="post"
             action="/api/gmail/connect"
@@ -130,7 +135,7 @@ export function GmailButton({ t, gmail, turnId, language, complaint }: Props) {
           )}
         </p>
       )}
-      <p className="mt-3 text-base leading-snug text-slate">{t.gmail.privacy}</p>
+      {(!website || gmail.connected) && <p className="mt-3 text-base leading-snug text-slate">{t.gmail.privacy}</p>}
     </section>
   );
 }

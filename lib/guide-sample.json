@@ -12,17 +12,19 @@
       "complaint": "Dear Sir/Madam,\n\nMy name is [name]. My flight [flight number] on [date], PNR [PNR], was cancelled by the airline.\n\nI was not informed at least 24 hours before departure.\n\nPlease provide either an alternate flight acceptable to me, or a full ticket refund plus the compensation due for this flight's length.\n\nThis request is under DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.2, 3.3.3, 3.3.4.\n\nThank you,\n[name]",
       "source": "DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.2, 3.3.3, 3.3.4",
       "reviewed": false,
-      "quotes": {
-        "cancelQuote": null,
-        "cancelledBy": "airline",
-        "noticeQuote": "3 hours before departure",
-        "durationQuote": "2 hour flight",
-        "missedConnectionQuote": null,
-        "sameTicketQuote": null,
-        "contactQuote": null,
-        "causeQuote": null
-      },
-      "follows": false
+      "record": {
+        "quotes": {
+          "cancelQuote": null,
+          "cancelledBy": "airline",
+          "noticeQuote": "3 hours before departure",
+          "durationQuote": "2 hour flight",
+          "missedConnectionQuote": null,
+          "sameTicketQuote": null,
+          "contactQuote": null,
+          "causeQuote": null
+        },
+        "case": 1
+      }
     }
   },
   "hi": {
@@ -38,17 +40,19 @@
       "complaint": "महोदय/महोदया,\n\nमेरा नाम [नाम] है। मेरी फ्लाइट [फ्लाइट नंबर], तारीख [तारीख], PNR [PNR], एयरलाइन ने रद्द कर दी।\n\nमुझे उड़ान से कम से कम 24 घंटे पहले इसकी सूचना नहीं दी गई।\n\nकृपया या तो मेरी मंज़ूरी वाली दूसरी फ्लाइट दें, या टिकट का पूरा रिफंड और फ्लाइट की अवधि के अनुसार मुआवज़ा दें।\n\nयह अनुरोध इस नियम के तहत है: DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.2, 3.3.3, 3.3.4।\n\nधन्यवाद,\n[नाम]",
       "source": "DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.2, 3.3.3, 3.3.4",
       "reviewed": false,
-      "quotes": {
-        "cancelQuote": null,
-        "cancelledBy": "airline",
-        "noticeQuote": "उड़ान से 3 घंटे पहले",
-        "durationQuote": "फ्लाइट 2 घंटे की",
-        "missedConnectionQuote": null,
-        "sameTicketQuote": null,
-        "contactQuote": null,
-        "causeQuote": null
-      },
-      "follows": false
+      "record": {
+        "quotes": {
+          "cancelQuote": null,
+          "cancelledBy": "airline",
+          "noticeQuote": "उड़ान से 3 घंटे पहले",
+          "durationQuote": "फ्लाइट 2 घंटे की",
+          "missedConnectionQuote": null,
+          "sameTicketQuote": null,
+          "contactQuote": null,
+          "causeQuote": null
+        },
+        "case": 1
+      }
     }
   },
   "bn": {
@@ -64,17 +68,19 @@
       "complaint": "মাননীয় মহাশয়/মহাশয়া,\n\nআমার নাম [নাম]। আমার ফ্লাইট [ফ্লাইট নম্বর], তারিখ [তারিখ], PNR [PNR], এয়ারলাইন বাতিল করেছে।\n\nফ্লাইট ছাড়ার অন্তত 24 ঘণ্টা আগে আমাকে জানানো হয়নি।\n\nঅনুগ্রহ করে হয় আমার পছন্দমতো অন্য ফ্লাইট দিন, নয়তো টিকিটের পুরো রিফান্ড এবং ফ্লাইটের সময় অনুযায়ী ক্ষতিপূরণ দিন।\n\nএই অনুরোধ এই নিয়ম অনুযায়ী: DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.2, 3.3.3, 3.3.4।\n\nধন্যবাদ,\n[নাম]",
       "source": "DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.2, 3.3.3, 3.3.4",
       "reviewed": false,
-      "quotes": {
-        "cancelQuote": null,
-        "cancelledBy": "airline",
-        "noticeQuote": "ফ্লাইট ছাড়ার 3 ঘণ্টা আগে",
-        "durationQuote": "ফ্লাইটটি 2 ঘণ্টার",
-        "missedConnectionQuote": null,
-        "sameTicketQuote": null,
-        "contactQuote": null,
-        "causeQuote": null
-      },
-      "follows": false
+      "record": {
+        "quotes": {
+          "cancelQuote": null,
+          "cancelledBy": "airline",
+          "noticeQuote": "ফ্লাইট ছাড়ার 3 ঘণ্টা আগে",
+          "durationQuote": "ফ্লাইটটি 2 ঘণ্টার",
+          "missedConnectionQuote": null,
+          "sameTicketQuote": null,
+          "contactQuote": null,
+          "causeQuote": null
+        },
+        "case": 1
+      }
     }
   }
 }

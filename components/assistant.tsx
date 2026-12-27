@@ -12,7 +12,7 @@ import { SiteHeader } from "@/components/site-header";
 import { PageSkeleton } from "@/components/skeleton";
 import { TurnView } from "@/components/turn-view";
 import { conversations, useConversations } from "@/lib/conversation-store";
-import { addTurn, changeTurn, newId, previousMessages, removeTurn, renameConversation, type Turn } from "@/lib/conversations";
+import { addTurn, changeTurn, newId, previousMessages, takenCases, removeTurn, renameConversation, type Turn } from "@/lib/conversations";
 import { guideSteps } from "@/lib/guide";
 import SAMPLE from "@/lib/guide-sample.json";
 import { fromScript, fromSpeechCode, TEXT, type ErrorKey, type Language } from "@/lib/i18n";
@@ -141,13 +141,14 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
   async function answer(place: Place, question: string, language: Language) {
     update(place, { question, language, status: "answering" });
     const conversation = conversations.find(place.conversationId);
-    const previous = conversation ? previousMessages(conversation, place.id) : [];
+    const history = conversation ? previousMessages(conversation, place.id) : [];
+    const taken = conversation ? takenCases(conversation, place.id) : 0;
     let failure: Turn["failure"] = "offline";
     try {
       const res = await fetch("/api/answer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, previous, languageCode: `${language}-IN` }),
+        body: JSON.stringify({ question, history, taken, languageCode: `${language}-IN` }),
       });
       failure = "answerFailed";
       if (!res.ok) throw new Error(`answer ${res.status}`);

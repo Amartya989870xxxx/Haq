@@ -7,8 +7,8 @@ globalThis.fetch = async (input, init) => {
   if (url.includes("speech-to-text")) return Response.json({ transcript: "My flight was cancelled", language_code: "en-IN" });
   if (url.includes("sarvam")) {
     const [system, user] = JSON.parse(init.body).messages;
-    const reply = system.content.includes('{"about"')
-      ? { about: "this flight" }
+    const reply = system.content.includes('"happened"')
+      ? { case: "1", problemQuote: null, happened: "not_said", wants: "nothing_specific", status: "not_said", statusQuote: null }
       : {
           cancelledBy: /cancel/i.test(user.content) ? "airline" : null,
           noticeQuote: user.content.match(/\d+ (hours|days) before/)?.[0] ?? null,

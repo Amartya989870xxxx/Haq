@@ -18,26 +18,31 @@ afterEach(() => {
   console.error = realError;
 });
 
-async function post(question, previous, quotes, about = "this flight") {
+// What the fake says about a message: the same problem as before, unless a test says otherwise.
+const SAME = { case: "1", problemQuote: null, happened: "not_said", wants: "nothing_specific", status: "not_said", statusQuote: null };
+const another = (question, happened) => ({ ...SAME, case: "new", problemQuote: question, happened });
+
+async function post(question, history, quotes, about = SAME) {
   globalThis.fetch = async (_url, init) => {
     const { messages } = JSON.parse(init.body);
     sent.push(messages);
-    const reply = messages[0].content.includes('{"about"') ? { about } : { cancelledBy: null, ...quotes };
-    return Response.json({ choices: [{ message: { content: JSON.stringify(reply) } }] });
+    const reply = messages[0].content.includes('"happened"') ? about : { cancelledBy: null, ...quotes };
+    return Response.json({ choices: [{ message: { content: typeof reply === "string" ? reply : JSON.stringify(reply) } }] });
   };
-  const res = await POST(new Request("http://test/api/answer", { method: "POST", body: JSON.stringify({ question, previous, languageCode: "en-IN" }) }));
+  const res = await POST(new Request("http://test/api/answer", { method: "POST", body: JSON.stringify({ question, history, languageCode: "en-IN" }) }));
   return { status: res.status, ...(await res.json()) };
 }
 
 // Sends messages one after another, as the page does. Each is [text, quotes, about].
 async function talk(...messages) {
-  const previous = [];
+  const history = [];
   let answer;
   for (const [question, quotes, about] of messages) {
-    answer = await post(question, previous, quotes, about);
-    if (answer.covered) previous.push({ question, quotes: answer.quotes, follows: answer.follows });
+    answer = await post(question, history, quotes, about);
+    assert.equal(answer.status, 200, question);
+    history.push({ id: `m${history.length}`, question, record: answer.record });
   }
-  return answer;
+  return { ...answer, history };
 }
 
 const FIRST = ["The airline cancelled my flight 3 hours before departure. It was a 2 hour flight.", { cancelledBy: "airline", noticeQuote: "3 hours before departure", durationQuote: "2 hour flight" }];
@@ -63,15 +68,15 @@ test("a reason can be added and then taken back", async () => {
 });
 
 test("another flight does not borrow facts, and neither do messages after it", async () => {
-  const other = ["My sister's flight was cancelled too", { cancelledBy: "airline" }, "another flight"];
+  const other = ["My sister's flight was cancelled too", { cancelledBy: "airline" }, another("flight was cancelled", "cancellation")];
   assert.deepEqual(amounts(await talk(FIRST, other)), []);
-  const a = await talk(FIRST, other, ["It was a 1 hour flight", { durationQuote: "1 hour flight" }]);
+  const a = await talk(FIRST, other, ["It was a 1 hour flight", { durationQuote: "1 hour flight" }, { ...SAME, case: "2" }]);
   assert.deepEqual(amounts(a), ["₹5,000"]);
   assert.match(a.owed, /I need to know: how long before departure/);
 });
 
 test("a different subject is not answered with the flight rule", async () => {
-  assert.equal((await talk(FIRST, ["My landlord kept my deposit", {}, "something else"])).covered, false);
+  assert.equal((await talk(FIRST, ["My landlord kept my deposit", {}, another("landlord kept my deposit", "other")])).covered, false);
   assert.equal((await talk(FIRST, ["My train was also cancelled", {}])).covered, false);
 });
 
@@ -81,7 +86,7 @@ test("a later message can say it was not the airline", async () => {
 });
 
 test("quotes sent by the page are checked against the message again", async () => {
-  const forged = { question: "My flight was cancelled", quotes: { cancelledBy: "airline", noticeQuote: "2 hours before", durationQuote: "5 hour flight" }, follows: false };
+  const forged = { id: "a", question: "My flight was cancelled", record: { case: 1, quotes: { cancelledBy: "airline", noticeQuote: "2 hours before", durationQuote: "5 hour flight" } } };
   assert.deepEqual(amounts(await post("What can I do?", [forged], {})), []);
 });
 
@@ -91,14 +96,19 @@ test("a first message asks Sarvam once, and exactly as before", async () => {
   assert.equal(sent[0][1].content, FIRST[0]);
 });
 
-test("an unclear reply about the subject is an error, not a guess", async () => {
-  const previous = [{ question: FIRST[0], quotes: FIRST[1], follows: false }];
-  assert.equal((await post("It was a 3 hour flight", previous, { durationQuote: "3 hour flight" }, "maybe")).status, 502);
+test("an unclear reply about the subject leads to a question, not a guess", async () => {
+  for (const about of [{ ...SAME, case: "maybe" }, { ...SAME, case: "7" }, {}, [], "not JSON at all", '{"case": "1"']) {
+    const a = await talk(FIRST, ["It was a 3 hour flight", { durationQuote: "3 hour flight" }, about]);
+    assert.equal(a.covered, false, JSON.stringify(about));
+    assert.match(a.message, /^Which problem is this about\?.* 1: “The airline cancelled my flight.*2: a new problem\.$/);
+    assert.equal(a.record.case, null);
+  }
 });
 
 test("bad earlier messages are refused", async () => {
-  const good = { question: "q", quotes: {}, follows: true };
-  for (const previous of ["text", [1], [null], [{ ...good, quotes: null }], [{ ...good, question: "x".repeat(1001) }], Array(21).fill(good)]) {
-    assert.equal((await post("My flight was cancelled", previous, {})).status, 400);
+  const good = { id: "a", question: "q", record: { quotes: {}, case: 1 } };
+  const many = Array.from({ length: 61 }, (_, i) => ({ ...good, id: `m${i}` }));
+  for (const history of ["text", [1], [null], [{ ...good, record: { case: 1, quotes: null } }], [{ ...good, question: "x".repeat(1001) }], many]) {
+    assert.equal((await post("My flight was cancelled", history, {})).status, 400);
   }
 });

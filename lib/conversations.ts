@@ -1,4 +1,5 @@
 import type { Answer } from "../components/answer-view";
+import { isQuotes, isRecord, MAX_ENTRIES, MAX_LENGTH, type CaseRecord, type Entry } from "./case-record.ts";
 import type { Language } from "./i18n";
 
 // One message from the person, with Haq's reply to it.
@@ -28,9 +29,7 @@ export type ConversationStorage = {
 
 const TITLE_LENGTH = 60;
 export const MAX_NAME = 80; // for a name the person types
-// The answer route accepts no more than these.
-const MAX_PREVIOUS = 20;
-const MAX_LENGTH = 1000;
+const RECENT = 12; // the newest messages go along before older ordinary ones
 
 // crypto.randomUUID is missing on plain http, such as a phone opening the dev server.
 export function newId() {
@@ -79,16 +78,54 @@ export function removeTurn(conversation: Conversation, turnId: string) {
   return withTurns(conversation, conversation.turns.filter((turn) => turn.id !== turnId));
 }
 
-// What the person said earlier in this conversation, oldest first, with what Haq found in it.
-// Messages that Haq could not answer are left out: they were about something else, or failed.
-export function previousMessages(conversation: Conversation, turnId: string) {
+// Everything the person said earlier in this conversation, oldest first, including what Haq could
+// not read or answer. Answers saved before problems were numbered are numbered here.
+function earlierEntries(turns: Turn[]): Entry[] {
+  const recovered = new Map(turns.flatMap(({ answer }) => (answer?.recovered ? [[answer.recovered.id, answer.recovered.record] as const] : [])));
+  let last = 0;
+  return turns.flatMap(({ id, question, answer }) => {
+    if (!question?.trim()) return [];
+    let record: CaseRecord | null = answer?.record ?? recovered.get(id) ?? null;
+    if (!record && answer?.covered && answer.quotes) record = { quotes: answer.quotes, case: answer.follows && last ? last : last + 1 };
+    last = Math.max(last, record?.case ?? 0);
+    return [{ id, question: question.slice(0, MAX_LENGTH), record }];
+  });
+}
+
+// A new problem in a message that is tried again must not get a number already used further down.
+export function takenCases(conversation: Conversation, turnId: string) {
   const at = conversation.turns.findIndex((turn) => turn.id === turnId);
-  return conversation.turns
-    .slice(0, Math.max(0, at))
-    .flatMap(({ question, answer }) =>
-      question && question.length <= MAX_LENGTH && answer?.covered ? [{ question, quotes: answer.quotes, follows: answer.follows }] : [],
-    )
-    .slice(-MAX_PREVIOUS);
+  const later = new Set(conversation.turns.slice(at + 1).map(({ id }) => id));
+  return Math.max(0, ...earlierEntries(conversation.turns).map(({ id, record }) => (later.has(id) ? (record?.case ?? 0) : 0)));
+}
+
+// A long conversation is sent in part. What opened each problem, where each fact was first and
+// last mentioned, and every reply to a question from Haq come before ordinary messages, so the
+// original grievance and its corrections never drop out.
+export function previousMessages(conversation: Conversation, turnId: string): Entry[] {
+  const at = conversation.turns.findIndex((turn) => turn.id === turnId);
+  const entries = earlierEntries(conversation.turns.slice(0, Math.max(0, at)));
+  if (entries.length <= MAX_ENTRIES) return entries;
+
+  const first = new Map<string, number>();
+  const last = new Map<string, number>();
+  const replies: number[] = [];
+  entries.forEach(({ record }, i) => {
+    if (!record && i === 0) replies.push(i); // perhaps the grievance itself
+    if (!record?.case) return;
+    const said = Object.keys(record.quotes).filter((key) => record.quotes[key]);
+    if (record.settles) for (let at = i; at === i || entries[at]?.record?.asked; at--) replies.push(at);
+    else if (!Object.keys(record.quotes).length) replies.push(i); // a plain yes or no
+    for (const key of ["", ...said].map((name) => `${record.case} ${name}`)) {
+      if (!first.has(key)) first.set(key, i);
+      if (said.length) last.set(key, i);
+    }
+  });
+  const needed = new Set([...replies, ...first.values(), ...last.values()]);
+  const importance = entries.map((_, i) => (needed.has(i) ? 2 : i >= entries.length - RECENT ? 1 : 0));
+  const kept = new Set(entries.map((_, i) => i).sort((a, b) => importance[b] - importance[a] || b - a).slice(0, MAX_ENTRIES));
+  // Cut between a question from Haq and its answer, the answer means nothing.
+  return entries.filter(({ record }, i) => kept.has(i) && !(record?.settles && !kept.has(i - 1)));
 }
 
 // Closing the page stops work in progress. A question can be tried again; unwritten speech is gone.
@@ -107,8 +144,10 @@ function isTurn(value: unknown): value is Turn {
   if (typeof turn.question !== "string") return false;
   if (turn.status !== "done") return turn.status === "answering" || turn.status === "failed";
   const answer = turn.answer;
-  if (answer?.covered !== true) return answer?.covered === false;
-  if (typeof answer.quotes !== "object" || !answer.quotes || typeof answer.follows !== "boolean") return false;
+  if (answer?.record !== undefined && !isRecord(answer.record)) return false;
+  if (answer?.recovered !== undefined && !(typeof answer.recovered?.id === "string" && isRecord(answer.recovered.record))) return false;
+  if (answer?.covered !== true) return answer?.covered === false && (answer.message === undefined || typeof answer.message === "string");
+  if (!answer.record && !(isQuotes(answer.quotes) && typeof answer.follows === "boolean")) return false;
   return [answer.owed, answer.complaint, answer.source, ...(Array.isArray(answer.steps) ? answer.steps : [null])].every((text) => typeof text === "string");
 }
 

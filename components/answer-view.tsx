@@ -1,14 +1,24 @@
 "use client";
 
 import { countWords, firstWords, sourceLink, splitOwed } from "@/lib/answer-parts";
+import type { CaseRecord, Quotes } from "@/lib/case-record";
 import type { Language, Text } from "@/lib/i18n";
 import { useReveal } from "@/lib/use-reveal";
 import { CopyButton } from "./copy-button";
 import { GmailButton, type Gmail } from "./gmail-button";
 import { Icon } from "./icons";
 
+// An earlier message that could not be read when it was sent, and has been read since.
+type Recovered = { id: string; record: CaseRecord };
+
 export type Answer =
-  | { covered: false; waiting?: boolean } // waiting: there is a rule, but nobody has signed it off
+  | {
+      covered: false;
+      waiting?: boolean; // there is a rule, but nobody has signed it off
+      message?: string; // Haq asks something back, or answers a thank you
+      record?: CaseRecord;
+      recovered?: Recovered;
+    }
   | {
       covered: true;
       owed: string;
@@ -17,8 +27,11 @@ export type Answer =
       source: string;
       reviewed?: boolean; // by a legal professional. Missing in answers saved before this was recorded.
       // Not shown. Sent back with the next message, so Haq remembers what was already said.
-      quotes: Record<string, string | null>;
-      follows: boolean; // about the same flight as the message before it
+      record?: CaseRecord;
+      recovered?: Recovered;
+      // Used instead of `record` in answers saved by an earlier version.
+      quotes?: Quotes;
+      follows?: boolean;
     };
 
 type Props = {
@@ -32,8 +45,9 @@ type Props = {
 };
 
 export function AnswerView(props: Props) {
-  const { t, answer } = props;
+  const { t, answer, language } = props;
   if (answer.covered) return <CoveredAnswer {...props} answer={answer} />;
+  if (answer.message) return <section className="appear rounded-2xl border border-line bg-cream p-5"><p lang={language}>{answer.message}</p></section>;
   return (
     <section className="appear rounded-2xl border border-line bg-cream p-5">
       <h3 className="text-xl font-semibold text-navy">{answer.waiting ? t.waitingTitle : t.uncoveredTitle}</h3>

@@ -14,6 +14,6 @@ export async function POST(request: Request) {
     return redirect(authorizationUrl(config, state, pkceChallenge(verifier)), [setCookie]);
   } catch (err) {
     logFailure("connect", err);
-    return redirect(`${config.origin}/?gmail=failed`, []);
+    return redirect(`${config.origin}/app?gmail=failed`, []);
   }
 }

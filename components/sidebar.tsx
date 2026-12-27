@@ -1,24 +1,19 @@
-import { listed, type Conversation } from "@/lib/conversations";
-import type { Text } from "@/lib/i18n";
+import { ConversationList, type ListProps } from "./conversation-list";
 import { Icon } from "./icons";
 import { Logo } from "./logo";
 
-type Props = {
-  t: Text;
+type Props = ListProps & {
   open: boolean;
-  conversations: Conversation[];
-  activeId: string;
-  canSwitch: boolean;
   onHide: () => void;
   onNew: (() => void) | null;
-  onOpen: (id: string) => void;
+  onGuide: (() => void) | null; // null while recording
 };
 
-// Wide screens only; small ones have the drawer. One row per conversation, newest first. Their messages are in the main column.
-export function Sidebar({ t, open, conversations, activeId, canSwitch, onHide, onNew, onOpen }: Props) {
-  const rows = listed(conversations);
+// Wide screens only; small ones have the drawer. The messages are in the main column.
+export function Sidebar({ open, onHide, onNew, onGuide, ...list }: Props) {
+  const { t } = list;
   return (
-    <aside inert={!open} className={`hidden shrink-0 overflow-hidden bg-cream transition-[width] duration-300 md:block ${open ? "w-72" : "w-0"}`}>
+    <aside data-guide="conversations" inert={!open} className={`hidden shrink-0 overflow-hidden bg-cream transition-[width] duration-300 md:block ${open ? "w-72" : "w-0"}`}>
       <div className="flex h-full w-72 flex-col border-r border-line p-4">
         <div className="flex items-center justify-between">
           <p className="flex items-center gap-2.5 text-2xl font-semibold leading-none text-navy">
@@ -32,26 +27,19 @@ export function Sidebar({ t, open, conversations, activeId, canSwitch, onHide, o
         <p className="mt-3 text-base text-slate">{t.tagline}</p>
 
         {onNew && (
-          <button type="button" onClick={onNew} className="surface mt-6 flex min-h-11 items-center gap-3 px-4 py-2 font-medium text-navy transition hover:border-blue">
+          <button type="button" data-guide="new" onClick={onNew} className="surface mb-6 mt-6 flex min-h-11 shrink-0 items-center gap-3 px-4 py-2 font-medium text-navy transition hover:border-blue">
             <Icon name="plus" />
             {t.newQuestion}
           </button>
         )}
-        {rows.length > 0 && (
-          <nav aria-label={t.conversations} className="mt-6 min-h-0 flex-1 overflow-y-auto">
-            <h2 className="px-3 text-base text-slate">{t.conversations}</h2>
-            <ul className="mt-1">
-              {rows.map(({ id, title }) => (
-                <li key={id}>
-                  <button type="button" onClick={() => onOpen(id)} disabled={!canSwitch} aria-current={id === activeId ? "true" : undefined} className="block min-h-11 w-full truncate rounded-xl px-3 py-2 text-left text-charcoal transition-colors hover:bg-ivory aria-[current=true]:bg-ivory aria-[current=true]:font-medium">
-                    {title ?? t.newQuestion}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
-        <p className="mt-auto pt-6 text-base leading-snug text-slate">{t.privacy}</p>
+        <div className={`flex min-h-0 flex-1 flex-col ${onNew ? "" : "mt-6"}`}>
+          <ConversationList {...list} />
+        </div>
+        <button type="button" onClick={onGuide ?? undefined} disabled={!onGuide} className="mt-4 flex min-h-11 shrink-0 items-center gap-3 rounded-xl px-3 text-left font-medium text-navy transition-colors enabled:hover:bg-ivory disabled:opacity-50">
+          <Icon name="guide" />
+          {t.guide.open}
+        </button>
+        <p className="shrink-0 px-3 pt-2 text-base leading-snug text-slate">{t.privacy}</p>
       </div>
     </aside>
   );

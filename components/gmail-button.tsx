@@ -16,7 +16,7 @@ export type Gmail = {
 type Notice = keyof Text["gmail"]["notices"];
 type Props = { t: Text; gmail: Gmail; turnId: string; language: Language; complaint: string };
 
-const link = "font-medium text-terracotta-dark underline underline-offset-4 hover:text-navy";
+const link = "font-medium text-cobalt underline underline-offset-4 hover:text-navy";
 const primary = "min-h-11 rounded-full bg-navy px-5 font-medium text-white transition-colors enabled:hover:bg-navy-light disabled:opacity-50";
 
 export function GmailButton({ t, gmail, turnId, language, complaint }: Props) {
@@ -63,7 +63,7 @@ export function GmailButton({ t, gmail, turnId, language, complaint }: Props) {
   }
 
   return (
-    <section ref={box} className="border-t border-line px-5 py-5 sm:px-10">
+    <section ref={box} data-guide="gmail" className="border-t border-line px-5 py-5 sm:px-10">
       <h4 className="font-semibold text-navy">{t.gmail.title}</h4>
       <label className="mt-3 block">
         <span className="block text-base text-slate">{t.gmail.airline}</span>

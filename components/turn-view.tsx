@@ -40,7 +40,7 @@ export function TurnView({ t, turn, latest, animate, gmail, onRetry, onEdit, onA
           <div className="min-w-0 flex-1">
             {turn.status === "answering" && <AnswerSkeleton label={t.answering} />}
             {turn.status === "failed" && (
-              <div role="alert" className="appear rounded-2xl border border-terracotta bg-white p-5">
+              <div role="alert" className="appear rounded-2xl border border-coral bg-white p-5">
                 <p>{t.errors[turn.failure ?? "answerFailed"]}</p>
                 {latest && (
                   <button type="button" onClick={onRetry} className="mt-3 min-h-11 rounded-full bg-navy px-5 font-medium text-white transition-colors hover:bg-navy-light">{t.retry}</button>

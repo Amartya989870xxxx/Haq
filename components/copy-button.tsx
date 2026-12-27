@@ -27,7 +27,7 @@ export function CopyButton({ t, text }: { t: Text; text: string }) {
         </span>
       </button>
       <span role="status" className="sr-only">{copied ? t.copied : ""}</span>
-      {state === "failed" && <p role="alert" className="w-full text-terracotta-dark">{t.errors.copyFailed}</p>}
+      {state === "failed" && <p role="alert" className="w-full text-coral-dark">{t.errors.copyFailed}</p>}
     </>
   );
 }

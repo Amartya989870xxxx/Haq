@@ -68,7 +68,7 @@ function CoveredAnswer({ t, answer, language, animate, onAddDetails, gmail, turn
 
   return (
     <article className="space-y-8">
-      <section>
+      <section data-guide="answer">
         <h3 className="appear text-2xl font-semibold text-navy">{t.owed}</h3>
         <div lang={language} className="mt-2 space-y-3">
           {explanation.map((sentence, i) => (
@@ -88,19 +88,19 @@ function CoveredAnswer({ t, answer, language, animate, onAddDetails, gmail, turn
         )}
       </section>
 
-      <section className={fade(shown > starts[firstStep])}>
+      <section data-guide="authority" className={fade(shown > starts[firstStep])}>
         <h3 className="text-xl font-semibold text-navy">{t.steps}</h3>
         <ol lang={language} className="mt-3 space-y-3">
           {answer.steps.map((step, i) => (
             <li key={i} className={`flex gap-3 ${fade(shown > starts[firstStep + i])}`}>
-              <span className="w-6 shrink-0 font-semibold tabular-nums text-terracotta-dark">{i + 1}.</span>
+              <span className="w-6 shrink-0 font-semibold tabular-nums text-cobalt">{i + 1}.</span>
               <span className="min-w-0"><Reveal text={step} shown={shown - starts[firstStep + i]} /></span>
             </li>
           ))}
         </ol>
       </section>
 
-      <section inert={!done} className={`surface overflow-hidden ${fade(done)}`}>
+      <section data-guide="letter" inert={!done} className={`surface overflow-hidden ${fade(done)}`}>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-3">
           <h3 className="flex items-center gap-2.5 text-xl font-semibold text-navy">
             <Icon name="document" />
@@ -119,11 +119,11 @@ function CoveredAnswer({ t, answer, language, animate, onAddDetails, gmail, turn
         {gmail.available && <GmailButton t={t} gmail={gmail} turnId={turnId} language={language} complaint={answer.complaint} />}
       </section>
 
-      <footer inert={!done} className={`border-l-4 border-blue pl-4 delay-150 ${fade(done)}`}>
+      <footer data-guide="source" inert={!done} className={`border-l-4 border-blue pl-4 delay-150 ${fade(done)}`}>
         <h3 className="font-semibold text-navy">{t.source}</h3>
         <p lang="en" className="text-base text-slate">{answer.source}</p>
         {link && (
-          <a href={link} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-medium text-terracotta-dark underline underline-offset-4 hover:text-navy">
+          <a href={link} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-medium text-cobalt underline underline-offset-4 hover:text-navy">
             {t.openSource}
           </a>
         )}

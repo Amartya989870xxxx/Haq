@@ -30,7 +30,7 @@ export function Composer(props: Props) {
     <div className="shrink-0 px-3 pb-3 md:px-6 md:pb-4">
       <div className="mx-auto max-w-3xl">
         {error && (
-          <div role="alert" className="appear mb-2 flex items-start gap-2 rounded-2xl border border-terracotta bg-white py-2 pl-4 pr-1 shadow-soft">
+          <div role="alert" className="appear mb-2 flex items-start gap-2 rounded-2xl border border-coral bg-white py-2 pl-4 pr-1 shadow-soft">
             <p className="flex-1 py-1.5">{t.errors[error]}</p>
             <button type="button" onClick={onDismiss} aria-label={t.dismiss} className="icon-button">
               <Icon name="close" />
@@ -51,6 +51,7 @@ export function Composer(props: Props) {
             <>
               {first && <MicButton large quiet={false} disabled={busy || starting} onClick={onSpeak} label={starting ? t.allowMic : t.tapToSpeak} />}
               <textarea
+                data-guide="ask"
                 ref={input}
                 value={draft}
                 onChange={(e) => onDraft(e.target.value)}
@@ -68,7 +69,7 @@ export function Composer(props: Props) {
                 className="field-sizing-content block max-h-40 min-h-12 w-full resize-none bg-transparent px-3 py-2.5 text-lg leading-7 outline-none placeholder:text-slate"
               />
               <div className="flex items-center gap-2">
-                <label className="mr-auto min-w-0">
+                <label data-guide="language" className="mr-auto min-w-0">
                   <span className="sr-only">{t.answerLanguage}</span>
                   <select value={answerLanguage} onChange={(e) => onAnswerLanguage(e.target.value as Preferences["answer"])} className="select max-w-full truncate border-transparent text-slate">
                     <option value="same">{t.answerLanguage}: {t.sameAsQuestion}</option>

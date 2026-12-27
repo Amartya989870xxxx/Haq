@@ -13,7 +13,7 @@ export type Turn = {
 
 export type Conversation = {
   id: string;
-  title: string | null; // null until the first message; it does not change after that
+  title: string | null; // null until the first message; after that only the person changes it
   updatedAt: number;
   turns: Turn[];
 };
@@ -27,6 +27,7 @@ export type ConversationStorage = {
 };
 
 const TITLE_LENGTH = 60;
+export const MAX_NAME = 80; // for a name the person types
 // The answer route accepts no more than these.
 const MAX_PREVIOUS = 20;
 const MAX_LENGTH = 1000;
@@ -53,6 +54,12 @@ export function makeTitle(question: string) {
   const cut = text.slice(0, TITLE_LENGTH + 1);
   const space = cut.lastIndexOf(" ");
   return `${space > 0 ? cut.slice(0, space) : Array.from(cut).slice(0, -1).join("")}…`;
+}
+
+// A new name changes nothing else, not even the place in the list. A blank name is ignored.
+export function renameConversation(conversation: Conversation, name: string): Conversation {
+  const text = Array.from(name.replace(/\s+/g, " ").trim()).slice(0, MAX_NAME).join("");
+  return text && conversation.title !== null ? { ...conversation, title: text } : conversation;
 }
 
 function withTurns(conversation: Conversation, turns: Turn[]): Conversation {

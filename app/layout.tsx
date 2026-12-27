@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#faf7f0",
+  themeColor: "#fbfaf7",
   interactiveWidget: "resizes-content", // keeps the message box above the phone keyboard
 };
 

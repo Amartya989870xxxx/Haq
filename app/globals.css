@@ -1,21 +1,22 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ivory: #faf7f0;
-  --color-cream: #f0e8d9;
-  --color-line: #e2d8c6;
-  --color-navy: #182c45;
-  --color-navy-light: #27425f;
-  --color-terracotta: #e87942; /* fills only, with navy on top */
-  --color-terracotta-light: #f08e5c;
-  --color-terracotta-dark: #a8481b; /* for text */
-  --color-blue: #829db8; /* borders */
-  --color-blue-light: #edf2f6;
-  --color-slate: #4f667e; /* muted blue, darkened for text */
-  --color-charcoal: #25282c;
-  --color-highlight: #fbe3d5;
-  --shadow-soft: 0 1px 2px rgb(24 44 69 / 0.06);
-  --shadow-raised: 0 1px 2px rgb(24 44 69 / 0.05), 0 8px 24px rgb(24 44 69 / 0.08);
+  --color-ivory: #fbfaf7;
+  --color-cream: #f1efea;
+  --color-line: #e3e1dc;
+  --color-navy: #0b1433;
+  --color-navy-light: #1f2c5c;
+  --color-cobalt: #2b4bff; /* the accent: links, progress, emphasis */
+  --color-coral: #ff6a48; /* only for speaking and Haq's own mark. Fills, with navy on top */
+  --color-coral-light: #ff8264;
+  --color-coral-dark: #c2391a; /* errors and deleting */
+  --color-blue: #8f9cc9; /* borders */
+  --color-blue-light: #eef1ff;
+  --color-slate: #565d7c; /* quiet text */
+  --color-charcoal: #1d2130;
+  --color-highlight: #ffe3da;
+  --shadow-soft: 0 1px 2px rgb(11 20 51 / 0.06);
+  --shadow-raised: 0 1px 2px rgb(11 20 51 / 0.05), 0 8px 24px rgb(11 20 51 / 0.08);
 }
 
 @theme inline {
@@ -36,7 +37,7 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-slate);
+    outline: 3px solid var(--color-cobalt);
     outline-offset: 2px;
   }
 }
@@ -54,7 +55,7 @@
     border: 1px solid var(--color-line);
     border-radius: 0.75rem;
     appearance: none;
-    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f667e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.7rem center / 1rem;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23565d7c' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.7rem center / 1rem;
     padding: 0 2.1rem 0 0.75rem;
     font-size: 1rem;
   }
@@ -79,7 +80,7 @@
   }
 
   .icon-button:hover {
-    background: rgb(130 157 184 / 0.2);
+    background: rgb(143 156 201 / 0.2);
   }
 
   /* A dialog that slides in from the left. Browsers without these features just show it. */
@@ -96,7 +97,7 @@
   }
 
   .drawer::backdrop {
-    background: rgb(24 44 69 / 0.45);
+    background: rgb(11 20 51 / 0.45);
     opacity: 0;
     transition: opacity 250ms ease-out, display 250ms allow-discrete, overlay 250ms allow-discrete;
   }
@@ -117,6 +118,44 @@
     .drawer[open]::backdrop {
       opacity: 0;
     }
+  }
+
+  /* The guide covers the page. Its light is a hole in one very large shadow. */
+  .guide {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    overflow: hidden;
+    background: transparent;
+  }
+
+  .guide::backdrop {
+    background: transparent;
+  }
+
+  .guide-light {
+    position: absolute;
+    border-radius: 1.25rem;
+    box-shadow: 0 0 0 3px var(--color-coral), 0 0 0 200vmax rgb(11 20 51 / 0.66);
+    transition: top 300ms ease-out, left 300ms ease-out, width 300ms ease-out, height 300ms ease-out;
+  }
+
+  .guide-card {
+    position: absolute;
+    width: min(23rem, 100vw - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+    border-radius: 1.5rem 1.5rem 1.5rem 0.5rem;
+    background: var(--color-ivory);
+    padding: 1.25rem;
+    transition: top 300ms ease-out, left 300ms ease-out;
+  }
+
+  [data-guide] {
+    scroll-margin-top: 1rem;
   }
 
   /* Sized containers let the newest turn fill the view, so its question can sit at the top. */
@@ -141,7 +180,7 @@
     bottom: 0.1em;
     width: 2px;
     height: 1em;
-    background: var(--color-terracotta);
+    background: var(--color-coral);
     animation: blink 1s steps(2, jump-none) infinite;
   }
 
@@ -154,7 +193,7 @@
   }
 
   .shimmer {
-    background: linear-gradient(100deg, #ebe2d2 35%, #f5efe4 50%, #ebe2d2 65%);
+    background: linear-gradient(100deg, #eceae4 35%, #f8f7f3 50%, #eceae4 65%);
     background-size: 250% 100%;
     animation: shimmer 2s ease-in-out infinite;
   }

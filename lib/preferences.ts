@@ -5,10 +5,11 @@ import { isLanguage, type Language } from "./i18n";
 export type Preferences = {
   ui: Language | null; // null until the person has chosen
   answer: Language | "same"; // separate from the app language
+  guided: boolean; // has taken or turned down the guide
 };
 
 const KEY = "haq.preferences";
-const DEFAULTS: Preferences = { ui: null, answer: "same" };
+const DEFAULTS: Preferences = { ui: null, answer: "same", guided: false };
 const listeners = new Set<() => void>();
 let current: Preferences | undefined;
 
@@ -19,6 +20,7 @@ function read(): Preferences {
     current = {
       ui: isLanguage(saved.ui) ? saved.ui : null,
       answer: isLanguage(saved.answer) ? saved.answer : "same",
+      guided: saved.guided === true,
     };
   } catch {
     current = DEFAULTS;

@@ -10,6 +10,9 @@ const PATHS = {
   menu: "M4 6h16M4 12h16M4 18h16",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
   close: "M6 6l12 12M18 6 6 18",
+  more: "M12 5h.01M12 12h.01M12 19h.01",
+  pencil: "M4 20h4L19 9l-4-4L4 16ZM13 7l4 4",
+  guide: "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.5h.01M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18Z",
 };
 
 export function Icon({ name, className = "size-5" }: { name: keyof typeof PATHS; className?: string }) {

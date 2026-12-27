@@ -23,7 +23,7 @@ export function LanguageGate({ onChoose }: { onChoose: (language: Language) => v
                 <span className="block">{start}</span>
                 <span className="block text-base text-slate">{free}</span>
               </span>
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-cream text-navy transition-colors group-hover:bg-terracotta">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-cream text-navy transition-colors group-hover:bg-coral">
                 <Icon name="arrow" />
               </span>
             </button>

@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   const config = gmailConfig();
   if (!config) return reply({ error: "unavailable" }, 404);
   const home = (result: "connected" | "denied" | "permission" | "failed", cookies: string[] = []) =>
-    redirect(`${config.origin}/?gmail=${result}`, [clearCookie(config, "flow"), ...cookies]);
+    redirect(`${config.origin}/app?gmail=${result}`, [clearCookie(config, "flow"), ...cookies]);
 
   try {
     const store = openStore(config);

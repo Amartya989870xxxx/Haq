@@ -1,217 +1,288 @@
 "use client";
 
-import { useRef, useState } from "react";
-
-const MAX_SECONDS = 25; // Saaras accepts up to 30 seconds per request
-
-type Status = "idle" | "starting" | "recording" | "sending" | "answering";
-type Result = { transcript: string; languageCode: string | null };
-type Answer =
-  | { covered: false }
-  | { covered: true; owed: string; steps: string[]; complaint: string; source: string };
-
-const EN = {
-  said: "You said", owed: "What you're owed", steps: "What to do", complaint: "Ready-to-send complaint",
-  copy: "Copy", copied: "Copied", source: "Source",
-  uncovered: "I don't have a verified rule for this yet, so I won't guess. For free legal help, call the legal aid helpline 15100.",
-};
-const TEXT: Record<string, typeof EN> = {
-  "bn-IN": {
-    said: "আপনি বলেছেন", owed: "আপনার প্রাপ্য", steps: "কী করবেন", complaint: "পাঠানোর জন্য তৈরি অভিযোগ",
-    copy: "কপি করুন", copied: "কপি হয়েছে", source: "সূত্র",
-    uncovered: "এই বিষয়ে যাচাই করা নিয়ম এখনও আমার কাছে নেই, তাই আমি আন্দাজে বলব না। বিনামূল্যে আইনি সাহায্যের জন্য 15100 নম্বরে ফোন করুন।",
-  },
-  "hi-IN": {
-    said: "आपने कहा", owed: "आपका हक", steps: "क्या करें", complaint: "भेजने के लिए तैयार शिकायत",
-    copy: "कॉपी करें", copied: "कॉपी हो गया", source: "स्रोत",
-    uncovered: "इस विषय पर जाँचा हुआ नियम अभी मेरे पास नहीं है, इसलिए मैं अंदाज़ा नहीं लगाऊँगा। मुफ़्त कानूनी मदद के लिए 15100 पर कॉल करें।",
-  },
-};
-
-const LABEL: Record<Status, string> = {
-  idle: "Tap to speak",
-  starting: "Allow the microphone...",
-  recording: "Listening... tap to stop",
-  sending: "Writing it down...",
-  answering: "Checking the rule...",
-};
-
-function languageName(code: string) {
-  try {
-    return new Intl.DisplayNames(["en"], { type: "language" }).of(code.split("-")[0]) ?? code;
-  } catch {
-    return code;
-  }
-}
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Composer } from "@/components/composer";
+import { ConversationDrawer } from "@/components/conversation-drawer";
+import type { Gmail, GmailResult } from "@/components/gmail-button";
+import { Icon } from "@/components/icons";
+import { LanguageGate } from "@/components/language-gate";
+import { Sidebar } from "@/components/sidebar";
+import { SiteHeader } from "@/components/site-header";
+import { PageSkeleton } from "@/components/skeleton";
+import { TurnView } from "@/components/turn-view";
+import { conversations, useConversations } from "@/lib/conversation-store";
+import { addTurn, changeTurn, newId, previousMessages, removeTurn, type Turn } from "@/lib/conversations";
+import { fromScript, fromSpeechCode, TEXT, type ErrorKey, type Language } from "@/lib/i18n";
+import { clearPending, readPending, savePending } from "@/lib/pending-conversation";
+import { savePreferences, usePreferences, type Preferences } from "@/lib/preferences";
+import { useRecorder } from "@/lib/use-recorder";
 
 export default function Home() {
-  const [status, setStatus] = useState<Status>("idle");
-  const [result, setResult] = useState<Result | null>(null);
-  const [answer, setAnswer] = useState<Answer | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [error, setError] = useState("");
-  const recorder = useRef<MediaRecorder | null>(null);
+  const preferences = usePreferences();
+  const ui = preferences?.ui;
 
-  async function send(audio: Blob) {
-    setStatus("sending");
+  useEffect(() => {
+    if (ui) document.documentElement.lang = ui;
+  }, [ui]);
+
+  if (!preferences) return <PageSkeleton />;
+  if (!ui) return <LanguageGate onChoose={(language) => savePreferences({ ui: language })} />;
+  return <Assistant ui={ui} answerPreference={preferences.answer} />;
+}
+
+// How Google sign-in ended, from the address it returned to.
+function gmailResult(): GmailResult | null {
+  const result = new URLSearchParams(location.search).get("gmail");
+  return result === "connected" || result === "denied" || result === "permission" || result === "failed" ? result : null;
+}
+
+function Assistant({ ui, answerPreference }: { ui: Language; answerPreference: Preferences["answer"] }) {
+  const t = TEXT[ui];
+  // This part only ever runs in the browser, so storage and the address can be read directly.
+  const [back] = useState(() => ({ pending: readPending(), result: gmailResult() }));
+  const { all, activeId } = useConversations();
+  const active = all.find(({ id }) => id === activeId)!;
+  const { turns } = active;
+  // Unsent text stays with its own conversation.
+  const [drafts, setDrafts] = useState<Record<string, string>>(back.pending ? { [back.pending.conversationId]: back.pending.draft } : {});
+  const draft = drafts[activeId] ?? "";
+  const setDraft = (text: string) => setDrafts((now) => ({ ...now, [activeId]: text }));
+  const [liveTurn, setLiveTurn] = useState<string | null>(null); // asked while on screen, so its answer is animated
+  const [returned, setReturned] = useState<Gmail["returned"]>(back.pending && { turnId: back.pending.turnId, airline: back.pending.airline, result: back.result });
+  const [gmail, setGmail] = useState({ available: false, connected: false });
+  const [error, setError] = useState<ErrorKey | null>(null); // microphone and speech problems
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const recorder = useRecorder(transcribe, setError);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const drawer = useRef<HTMLDialogElement>(null);
+
+  const latest = turns.at(-1);
+  const latestId = latest?.id;
+  const busy = latest?.status === "transcribing" || latest?.status === "answering";
+
+  // A new question moves to the top, and its answer grows below it. Opening a conversation goes
+  // straight to its last question, except after Google, when the page goes back to the letter.
+  const scrollToLatest = useEffectEvent((id: string) => {
+    if (returned) return;
+    const smooth = id === liveTurn && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(`turn-${id}`)?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+  });
+  useEffect(() => {
+    if (latestId) scrollToLatest(latestId);
+  }, [latestId]);
+
+  useEffect(() => {
+    clearPending();
+    if (new URLSearchParams(location.search).has("gmail")) history.replaceState(null, "", "/");
+    fetch("/api/gmail/status")
+      .then((res) => res.json())
+      .then(setGmail)
+      .catch(() => {}); // Gmail stays hidden. Copying the letter still works.
+  }, []);
+
+  const gmailProps: Gmail = {
+    ...gmail,
+    setConnected: (connected) => setGmail((now) => ({ ...now, connected })),
+    returned,
+    onLeave: (turnId, airline) => conversations.save(activeId) && savePending({ conversationId: activeId, turnId, airline, draft }),
+  };
+
+  // Every message, typed or spoken, joins the conversation on screen here.
+  function append(turn: Omit<Turn, "id">) {
+    const id = newId();
+    setReturned(null);
+    setLiveTurn(id);
+    conversations.update(activeId, (conversation) => addTurn(conversation, { ...turn, id }));
+    return { conversationId: activeId, id };
+  }
+
+  // Matching by both IDs means a late reply always lands in its own conversation.
+  type Place = ReturnType<typeof append>;
+  function update({ conversationId, id }: Place, change: Partial<Turn>) {
+    conversations.update(conversationId, (conversation) => changeTurn(conversation, id, change));
+  }
+
+  async function transcribe(audio: Blob) {
+    const place = append({ question: null, language: ui, status: "transcribing" });
+    let failure: ErrorKey = "offline";
     try {
       const body = new FormData();
       body.append("audio", audio, "question");
       const res = await fetch("/api/transcribe", { method: "POST", body });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      if (!data.transcript) throw new Error("I didn't catch that. Please try again.");
-      setResult(data);
+      failure = "speechFailed";
+      if (!res.ok) throw new Error(`transcribe ${res.status}`);
+      const data: { transcript: string; languageCode: string | null } = await res.json();
+      failure = "nothingHeard";
+      if (!data.transcript.trim()) throw new Error("empty transcript");
+      void answer(place, data.transcript, chooseLanguage(data.transcript, fromSpeechCode(data.languageCode)));
+    } catch {
+      conversations.update(place.conversationId, (conversation) => removeTurn(conversation, place.id));
+      setError(failure);
+    }
+  }
 
-      setStatus("answering");
-      const answerRes = await fetch("/api/answer", {
+  // "Same as my question", unless the person picked an answer language.
+  function chooseLanguage(question: string, spoken: Language | null) {
+    return answerPreference === "same" ? (spoken ?? fromScript(question) ?? ui) : answerPreference;
+  }
+
+  async function answer(place: Place, question: string, language: Language) {
+    update(place, { question, language, status: "answering" });
+    const conversation = conversations.find(place.conversationId);
+    const previous = conversation ? previousMessages(conversation, place.id) : [];
+    let failure: Turn["failure"] = "offline";
+    try {
+      const res = await fetch("/api/answer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: data.transcript, languageCode: data.languageCode }),
+        body: JSON.stringify({ question, previous, languageCode: `${language}-IN` }),
       });
-      const answerData = await answerRes.json();
-      if (!answerRes.ok) throw new Error(answerData.error);
-      setAnswer(answerData);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
-    } finally {
-      setStatus("idle");
-    }
-  }
-
-  async function start() {
-    setError("");
-    setResult(null);
-    setAnswer(null);
-    setCopied(false);
-    setStatus("starting");
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      // Chrome records webm, Safari records mp4. Saaras accepts both.
-      const rec = new MediaRecorder(stream);
-      const chunks: Blob[] = [];
-      const timer = setTimeout(() => rec.stop(), MAX_SECONDS * 1000);
-      rec.ondataavailable = (e) => chunks.push(e.data);
-      rec.onstop = () => {
-        clearTimeout(timer);
-        stream.getTracks().forEach((t) => t.stop());
-        void send(new Blob(chunks, { type: rec.mimeType }));
-      };
-      rec.start();
-      recorder.current = rec;
-      setStatus("recording");
+      failure = "answerFailed";
+      if (!res.ok) throw new Error(`answer ${res.status}`);
+      update(place, { status: "done", answer: await res.json() });
     } catch {
-      setError("Microphone is blocked. Allow it in your browser and try again.");
-      setStatus("idle");
+      update(place, { status: "failed", failure });
     }
   }
 
-  function toggle() {
-    if (status === "idle") void start();
-    else if (status === "recording" && recorder.current?.state === "recording") {
-      recorder.current.stop();
-    }
+  function send() {
+    const question = draft.trim();
+    const language = chooseLanguage(question, null);
+    setError(null);
+    setDraft("");
+    void answer(append({ question, language, status: "answering" }), question, language);
   }
 
-  async function copyComplaint(text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-    } catch {
-      setError("Could not copy. Select the text and copy it yourself.");
-    }
+  function edit(question: string) {
+    setDraft(question);
+    input.current?.focus();
   }
 
-  const t = TEXT[result?.languageCode ?? ""] ?? EN;
-  const recording = status === "recording";
+  // An answer already in view is not typed out again when the person comes back to it.
+  function leaveConversation() {
+    setReturned(null);
+    setLiveTurn(null);
+    setError(null);
+  }
 
-  const busy = status === "starting" || status === "sending" || status === "answering";
+  // Not while recording: the message must join the conversation it was started in.
+  const canSwitch = recorder.state === "idle";
+  const startNew =
+    turns.length > 0 && canSwitch
+      ? () => {
+          leaveConversation();
+          conversations.startNew();
+          input.current?.focus();
+        }
+      : null;
+
+  function openConversation(id: string) {
+    if (id === activeId) return;
+    leaveConversation();
+    conversations.select(id);
+  }
+
+  function deleteConversation(id: string) {
+    if (id === activeId) leaveConversation();
+    setDrafts((now) => Object.fromEntries(Object.entries(now).filter(([key]) => key !== id)));
+    conversations.remove(id);
+  }
 
   return (
-    <main className="min-h-dvh bg-[#f4f1e8] text-[#17261f]">
-      <header className="bg-[#0f4a38] px-5 pb-20 pt-8 text-white">
-        <div className="mx-auto max-w-2xl">
-          <p className="text-2xl font-bold">
-            Haq <span className="ml-1 text-lg font-normal text-[#f2c14e]">हक · হক</span>
-          </p>
-          <h1 className="mt-6 text-4xl font-bold leading-tight sm:text-5xl">Know what you&apos;re owed.</h1>
-          <p className="mt-3 text-lg text-[#d5e5dd]">Say what happened, in your own language.</p>
-        </div>
-      </header>
+    <div className="flex h-dvh overflow-hidden">
+      <Sidebar
+        t={t}
+        open={sidebarOpen}
+        conversations={all}
+        activeId={activeId}
+        canSwitch={canSwitch}
+        onHide={() => setSidebarOpen(false)}
+        onNew={startNew}
+        onOpen={openConversation}
+      />
+      <ConversationDrawer
+        t={t}
+        drawer={drawer}
+        conversations={all}
+        activeId={activeId}
+        canSwitch={canSwitch}
+        onNew={startNew}
+        onOpen={openConversation}
+        onDelete={deleteConversation}
+      />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <SiteHeader
+          t={t}
+          language={ui}
+          onLanguage={(language) => savePreferences({ ui: language })}
+          sidebarOpen={sidebarOpen}
+          onShowSidebar={() => setSidebarOpen(true)}
+          onMenu={() => drawer.current?.showModal()}
+          onNew={startNew}
+        />
 
-      <div className="mx-auto -mt-12 max-w-2xl space-y-4 px-5 pb-12">
-        <section className="flex items-center gap-5 rounded-2xl bg-white p-5 shadow-sm">
-          <button
-            type="button"
-            onClick={toggle}
-            disabled={busy}
-            aria-label={recording ? "Stop recording" : "Start recording"}
-            className={`flex size-20 shrink-0 items-center justify-center rounded-full transition disabled:opacity-60 ${
-              recording ? "bg-[#c0392b] text-white ring-8 ring-[#c0392b]/20" : "bg-[#f2c14e] text-[#17261f]"
-            }`}
-          >
-            {recording ? (
-              <span className="size-7 rounded bg-white" />
-            ) : (
-              <svg viewBox="0 0 24 24" className="size-9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <rect x="9" y="2" width="6" height="12" rx="3" />
-                <path d="M5 11a7 7 0 0 0 14 0M12 18v4" />
-              </svg>
-            )}
-          </button>
-          <div>
-            <p className={`text-xl font-semibold ${busy ? "animate-pulse" : ""}`} aria-live="polite">{LABEL[status]}</p>
-            {!result && <p className="mt-1 text-[#51635a]">Try: &ldquo;Amar flight cancel hoye geche, ki pabo?&rdquo;</p>}
-          </div>
-        </section>
-
-        {error && <p role="alert" className="rounded-xl bg-[#fbe9e7] p-4 text-[#8e2419]">{error}</p>}
-
-        {result && (
-          <p className="px-1 text-lg">
-            <span className="text-[#51635a]">
-              {t.said}{result.languageCode && ` (${languageName(result.languageCode)})`}:
-            </span>{" "}
-            {result.transcript}
-          </p>
-        )}
-
-        {answer && !answer.covered && (
-          <section className="rounded-2xl bg-white p-6 text-xl leading-relaxed shadow-sm">{t.uncovered}</section>
-        )}
-
-        {answer?.covered && (
-          <article className="overflow-hidden rounded-2xl bg-white shadow-sm">
-            <section className="bg-[#fdf3d7] p-6">
-              <h2 className="font-semibold text-[#6b4e00]">{t.owed}</h2>
-              <p className="mt-2 text-2xl font-semibold leading-relaxed">{answer.owed}</p>
-            </section>
-            <section className="p-6">
-              <h2 className="text-lg font-bold">{t.steps}</h2>
-              <ol className="mt-3 space-y-3">
-                {answer.steps.map((step, i) => (
-                  <li key={i} className="flex gap-3 text-lg leading-relaxed">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#0f4a38] text-base font-bold text-white">{i + 1}</span>
-                    {step}
-                  </li>
-                ))}
-              </ol>
-            </section>
-            <section className="border-t border-[#e4dfd0] p-6">
-              <div className="flex items-center justify-between gap-4">
-                <h2 className="text-lg font-bold">{t.complaint}</h2>
-                <button type="button" onClick={() => copyComplaint(answer.complaint)} className="shrink-0 rounded-lg bg-[#0f4a38] px-4 py-2 font-semibold text-white">
-                  {copied ? t.copied : t.copy}
-                </button>
+        <main className="thread min-h-0 flex-1 overflow-y-auto px-4 md:px-6">
+          <div className="mx-auto max-w-3xl">
+            {turns.length === 0 ? (
+              <div className="appear welcome flex flex-col justify-center py-8">
+                <h1 className="text-4xl font-semibold leading-tight text-navy sm:text-5xl">{t.heading}</h1>
+                <p className="mt-2 max-w-xl text-xl text-charcoal">{t.scope}</p>
+                <h2 className="mt-8 text-base text-slate">{t.tryThese}</h2>
+                <ul className="mt-1 divide-y divide-line border-y border-line">
+                  {t.examples.map((example) => (
+                    <li key={example}>
+                      <button type="button" onClick={() => edit(example)} className="group flex min-h-14 w-full items-center justify-between gap-4 py-3 text-left transition-colors hover:text-terracotta-dark">
+                        {example}
+                        <Icon name="arrow" className="size-5 text-slate transition-transform group-hover:translate-x-1" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-6 text-base leading-snug text-slate md:hidden">{t.privacy}</p>
               </div>
-              <p className="mt-3 whitespace-pre-wrap leading-relaxed">{answer.complaint}</p>
-            </section>
-            <footer className="border-t border-[#e4dfd0] px-6 py-4 text-[#51635a]">
-              <strong>{t.source}:</strong> {answer.source}
-            </footer>
-          </article>
-        )}
+            ) : (
+              <>
+                <h1 className="sr-only">{t.brand}</h1>
+                {turns.map((turn) => (
+                  <TurnView
+                    key={turn.id}
+                    t={t}
+                    turn={turn}
+                    latest={turn.id === latestId}
+                    animate={turn.id === liveTurn}
+                    gmail={gmailProps}
+                    onRetry={() => {
+                      setLiveTurn(turn.id);
+                      void answer({ conversationId: activeId, id: turn.id }, turn.question!, turn.language);
+                    }}
+                    onEdit={() => edit(turn.question!)}
+                    onAddDetails={() => input.current?.focus()}
+                  />
+                ))}
+              </>
+            )}
+          </div>
+        </main>
+
+        <Composer
+          t={t}
+          input={input}
+          draft={draft}
+          onDraft={setDraft}
+          onSend={send}
+          busy={busy}
+          first={turns.length === 0}
+          recorder={recorder}
+          onSpeak={() => {
+            setError(null);
+            void recorder.start();
+          }}
+          answerLanguage={answerPreference}
+          onAnswerLanguage={(language) => savePreferences({ answer: language })}
+          error={error}
+          onDismiss={() => setError(null)}
+        />
       </div>
-    </main>
+    </div>
   );
 }

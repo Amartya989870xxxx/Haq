@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test \"lib/**/*.test.mjs\" \"app/**/*.test.mjs\"",
+    "test:browser": "node e2e/run.mjs"
   },
   "dependencies": {
     "next": "16.5.3",

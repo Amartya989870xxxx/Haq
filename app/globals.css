@@ -1,26 +1,241 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-ivory: #fbfaf7;
+  --color-cream: #f1efea;
+  --color-line: #e3e1dc;
+  --color-navy: #0b1433;
+  --color-navy-light: #1f2c5c;
+  --color-cobalt: #2b4bff; /* the accent: links, progress, emphasis */
+  --color-coral: #ff6a48; /* only for speaking and Haq's own mark. Fills, with navy on top */
+  --color-coral-light: #ff8264;
+  --color-coral-dark: #c2391a; /* errors and deleting */
+  --color-blue: #8f9cc9; /* borders */
+  --color-blue-light: #eef1ff;
+  --color-slate: #565d7c; /* quiet text */
+  --color-charcoal: #1d2130;
+  --color-highlight: #ffe3da;
+  --shadow-soft: 0 1px 2px rgb(11 20 51 / 0.06);
+  --shadow-raised: 0 1px 2px rgb(11 20 51 / 0.05), 0 8px 24px rgb(11 20 51 / 0.08);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-latin), var(--font-devanagari), var(--font-bangla), system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    background: var(--color-ivory);
+    color: var(--color-charcoal);
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-cobalt);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .surface {
+    border: 1px solid var(--color-line);
+    border-radius: 1.25rem;
+    background: #fff;
+    box-shadow: var(--shadow-soft);
+  }
+
+  .select {
+    height: 2.75rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    appearance: none;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23565d7c' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.7rem center / 1rem;
+    padding: 0 2.1rem 0 0.75rem;
+    font-size: 1rem;
+  }
+
+  .select:hover {
+    border-color: var(--color-blue);
+  }
+
+  .icon-button {
+    width: 2.75rem;
+    height: 2.75rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.75rem;
+    color: var(--color-navy);
+    transition: background-color 150ms;
+  }
+
+  .icon-button:not(.hidden) {
+    display: flex;
+  }
+
+  .icon-button:hover {
+    background: rgb(143 156 201 / 0.2);
+  }
+
+  /* A dialog that slides in from the left. Browsers without these features just show it. */
+  .drawer {
+    width: min(21rem, 100vw - 3rem);
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    border-right: 1px solid var(--color-line);
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: var(--shadow-raised);
+    transform: translateX(-100%);
+    transition: transform 250ms ease-out, display 250ms allow-discrete, overlay 250ms allow-discrete;
+  }
+
+  .drawer::backdrop {
+    background: rgb(11 20 51 / 0.45);
+    opacity: 0;
+    transition: opacity 250ms ease-out, display 250ms allow-discrete, overlay 250ms allow-discrete;
+  }
+
+  .drawer[open] {
+    transform: none;
+  }
+
+  .drawer[open]::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .drawer[open] {
+      transform: translateX(-100%);
+    }
+
+    .drawer[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* The guide covers the page. Its light is a hole in one very large shadow. */
+  .guide {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    overflow: hidden;
+    background: transparent;
+  }
+
+  .guide::backdrop {
+    background: transparent;
+  }
+
+  .guide-light {
+    position: absolute;
+    border-radius: 1.25rem;
+    box-shadow: 0 0 0 3px var(--color-coral), 0 0 0 200vmax rgb(11 20 51 / 0.66);
+    transition: top 300ms ease-out, left 300ms ease-out, width 300ms ease-out, height 300ms ease-out;
+  }
+
+  .guide-card {
+    position: absolute;
+    width: min(23rem, 100vw - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+    border-radius: 1.5rem 1.5rem 1.5rem 0.5rem;
+    background: var(--color-ivory);
+    padding: 1.25rem;
+    transition: top 300ms ease-out, left 300ms ease-out;
+  }
+
+  [data-guide] {
+    scroll-margin-top: 1rem;
+  }
+
+  /* Sized containers let the newest turn fill the view, so its question can sit at the top. */
+  .thread {
+    position: relative; /* keeps screen-reader-only labels from making the whole page scroll */
+    container-type: size;
+  }
+
+  .turn:last-child,
+  .welcome {
+    min-height: 100cqh;
+  }
+
+  /* Zero width, so the text around it never moves. */
+  .cursor {
+    position: relative;
+  }
+
+  .cursor::after {
+    content: "";
+    position: absolute;
+    bottom: 0.1em;
+    width: 2px;
+    height: 1em;
+    background: var(--color-coral);
+    animation: blink 1s steps(2, jump-none) infinite;
+  }
+
+  .appear {
+    animation: appear 250ms ease-out;
+  }
+
+  .pulse {
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+
+  .shimmer {
+    background: linear-gradient(100deg, #eceae4 35%, #f8f7f3 50%, #eceae4 65%);
+    background-size: 250% 100%;
+    animation: shimmer 2s ease-in-out infinite;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes blink {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
 }

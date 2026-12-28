@@ -9,7 +9,7 @@
 // correction, or Haq asks.
 import { isEntry, MAX_ENTRIES, type CaseRecord, type Entry, type Quotes, type Understanding } from "./case-record.ts";
 import { addDays, readDate, sameDate, spanOf, type Span } from "./dates.ts";
-import { originOf, readDetails, readOrigin, type DetailKey, type Origin } from "./details.ts";
+import { isNoName, originOf, readDetails, readOrigin, saysNotKnown, type DetailKey, type Origin } from "./details.ts";
 import { CANCEL, findQuotes, FLIGHT, MISSED, NEGATION, normalize, readAccepted, readEvent, readFacts, TRAIN, type Event, type Facts } from "./facts.ts";
 import { isAbroad, isInIndia } from "./places.ts";
 import { STAGES, type Stage } from "./register/contacts.ts";
@@ -32,8 +32,8 @@ export type Case = {
   event: Event; // what happened, from the last message that says. Only used when no flight was cancelled
   places: { from: string | null; to: string | null }; // in the person's words
   told: Span | null; // when they were told of the cancellation
-  // The airline they named. `origin` comes from Haq's lists, or from the person when it is in none:
-  // `said` is their answer, and "unknown" there means they do not know either.
+  // The airline they named. `origin` comes from Haq's lists only. `said` is what the person claims
+  // about one in no list, and "unknown" there means they do not know. null: no airline is settled.
   carrier: { name: string; origin: Origin; said: Origin | null } | null;
   unsure: { fact: DetailKey | FactKey; quotes: string[] }[]; // details said in two ways
   changes: Change[];
@@ -46,6 +46,7 @@ export type Case = {
   stage: Stage; // the step that is open to them now
   resolved: boolean;
   airline: string | null; // null when unknown, or when two were named
+  noName: boolean; // they were asked which airline it was, and do not know
   otherAirline: boolean; // they were asked, and it is not one Haq has contacts for
   // The latest message.
   now: Request;
@@ -173,7 +174,7 @@ const STEPS = ["not_said", "airline", "nodal", "appellate", "airsewa"]; // the s
 
 export function buildCase(all: Entry[], id: number): Case {
   const entries = all.filter(({ record }) => record?.case === id);
-  const built: Case = { id, entries, opening: entries[0]?.question ?? "", facts: {}, details: {}, unsure: [], event: null, places: { from: null, to: null }, told: null, carrier: null, changes: [], pending: [], status: "not_said", complained: null, reported: false, outcome: null, stage: "first", resolved: false, airline: null, otherAirline: false, now: NOTHING, open: null, kept: null };
+  const built: Case = { id, entries, opening: entries[0]?.question ?? "", facts: {}, details: {}, unsure: [], event: null, places: { from: null, to: null }, told: null, carrier: null, changes: [], pending: [], status: "not_said", complained: null, reported: false, outcome: null, stage: "first", resolved: false, airline: null, noName: false, otherAirline: false, now: NOTHING, open: null, kept: null };
   const { facts, details, changes } = built;
   let tried = 0; // the furthest step they have written to: 1 is the airline itself, 4 is AirSewa
   let failed = 0; // the furthest step that did not solve it
@@ -191,10 +192,16 @@ export function buildCase(all: Entry[], id: number): Case {
     if (entry.record?.settles) continue;
 
     const unlisted = details.airline && originOf(String(details.airline.value)) === "unknown" ? details.airline : null;
-    const reading = unlisted && !built.pending.length ? readOrigin(entry.question, unlisted.quote, asked === "origin") : null;
+    const reading = unlisted && !built.pending.length ? readOrigin(entry.question, unlisted.quote, asked) : null;
     if (reading) {
       origin = { of: String(unlisted!.value), said: reading };
       if (asked !== "origin") built.now = NOTHING; // not an answer, so nothing earlier is being repeated
+      continue;
+    }
+    // "I don't know", or "an Indian one" without a name: neither says which airline it was.
+    if (!details.airline && !built.pending.length && isNoName(entry.question, asked)) {
+      built.noName = built.otherAirline = true;
+      if (asked !== "airline") built.now = NOTHING;
       continue;
     }
 
@@ -271,12 +278,12 @@ export function buildCase(all: Entry[], id: number): Case {
     }
 
     const said = readDetails(entry.question, quotes.airlineQuote);
-    if (asked === "airline" && said.airline) built.unsure = built.unsure.filter(({ fact }) => fact !== "airline");
+    if ((asked === "airline" || asked === "operator") && said.airline) built.unsure = built.unsure.filter(({ fact }) => fact !== "airline");
     for (const [key, to] of Object.entries(said)) {
       const fact = key as DetailKey;
       const from = details[fact];
       if (!from) details[fact] = to;
-      else if (from.value !== to.value && (corrects || (fact === "airline" && (asked === "airline" || asked === "origin")))) {
+      else if (from.value !== to.value && (corrects || (fact === "airline" && (asked === "airline" || asked === "origin" || asked === "operator")))) {
         details[fact] = to;
         changes.push({ fact, from, to, how: "corrected" });
         built.unsure = built.unsure.filter((item) => item.fact !== fact);
@@ -307,10 +314,11 @@ export function buildCase(all: Entry[], id: number): Case {
     if (built.complained) built.reported = false;
 
     const isEmpty = now.wants === "nothing_specific" && now.status === "not_said";
-    if (said.airline) built.otherAirline = false;
+    if (said.airline) built.noName = built.otherAirline = false;
+    else if (asked === "operator" && !details.airline && saysNotKnown(entry.question)) built.noName = built.otherAirline = true;
     else if (asked === "airline" && isEmpty && !Object.values(entry.record?.quotes ?? {}).some(Boolean)) built.otherAirline = true;
     // An answer to Haq's own question goes back to what they had asked for.
-    built.now = asked && (asked !== "date" || found.flightDate) && (isEmpty || (asked === "complained" && built.complained && now.wants === "nothing_specific")) ? before : now;
+    built.now = asked && (asked !== "date" || found.flightDate) && (asked !== "operator" || found.flightDate || said.airline) && (isEmpty || (asked === "complained" && built.complained && now.wants === "nothing_specific")) ? before : now;
   }
   built.stage = STAGES[Math.min(Math.max(failed, tried - 1), STAGES.length - 1)];
   const airline = built.unsure.some(({ fact }) => fact === "airline") ? null : details.airline?.value;
@@ -321,7 +329,11 @@ export function buildCase(all: Entry[], id: number): Case {
   if (typeof airline === "string") {
     const listed = originOf(airline);
     const said = listed === "unknown" && origin?.of === airline ? origin.said : null;
-    built.carrier = { name: details.airline!.quote, origin: said ?? listed, said };
+    built.carrier = { name: details.airline!.quote, origin: listed, said };
+  } else if (details.airline) {
+    // Two airlines were named. If both are Indian, which one it was does not matter for the amount.
+    const names = built.unsure.flatMap(({ fact, quotes }) => (fact === "airline" ? quotes : []));
+    if (names.every((name) => originOf(String(readDetails(name).airline?.value)) === "indian")) built.carrier = { name: details.airline.quote, origin: "indian", said: null };
   }
   return built;
 }
@@ -340,7 +352,7 @@ export function factsOf({ facts, carrier }: Case): Facts {
     sameTicket: (facts.sameTicket?.value ?? null) as Facts["sameTicket"],
     contactMissing: facts.contactMissing?.value === true,
     extraordinary: facts.extraordinary?.value === true,
-    ...(carrier && carrier.origin !== "indian" && { airline: carrier.origin }),
+    ...(carrier?.origin !== "indian" && { airline: carrier ? carrier.origin : "unnamed" }),
   };
 }
 
@@ -428,7 +440,7 @@ export function placeMessage(question: string, quotes: Quotes, { label, understa
 // ---------- What the model is told ----------
 
 const RECENT = 6;
-const ASKED = { airline: "which airline it was", complained: "whether they had already complained to the airline", cancelled: "whether the airline cancelled the flight itself", india: "whether the flight started or ended in India", date: "the date of the flight", origin: "whether the airline is Indian" };
+const ASKED = { airline: "which airline it was", complained: "whether they had already complained to the airline", cancelled: "whether the airline cancelled the flight itself", india: "whether the flight started or ended in India", date: "the date of the flight", origin: "whether the airline is Indian", operator: "which airline operated the flight" };
 const say = (text: string, most: number) => JSON.stringify(shorten(text, most));
 
 // Short however long the conversation is: every problem's original words and established facts,

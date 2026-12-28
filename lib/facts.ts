@@ -11,7 +11,7 @@ export type Facts = {
   sameTicket: boolean | null;
   contactMissing: boolean;
   extraordinary: boolean;
-  airline?: "foreign" | "unknown"; // not known to be Indian, so no amount: paragraph 3.6.1 does or may apply
+  airline?: "foreign" | "unknown" | "unnamed"; // not established to be Indian, so no amount: paragraph 3.6.1 does or may apply
 };
 export type Cap = (typeof RULE.compensation)[number]["rupees"];
 

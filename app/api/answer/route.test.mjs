@@ -74,7 +74,7 @@ for (const [words, amount] of [
   ["one and a half hour", "₹7,500"], ["1 hour 30 minute", "₹7,500"], ["one and half hour", "₹7,500"], ["two and a half hour", "₹10,000"], ["2 hour", "₹7,500"], ["121 minute", "₹10,000"], ["3 hour", "₹10,000"],
 ]) {
   test(`2 hours' notice, ${words} flight: ${amount} with the cap`, async () => {
-    const a = await ask(`My ${words} flight was cancelled 2 hours before departure`, {
+    const a = await ask(`My ${words} flight was cancelled by IndiGo 2 hours before departure`, {
       noticeQuote: "2 hours before departure", durationQuote: `${words} flight`,
     });
     assertShape(a);
@@ -114,7 +114,7 @@ for (const [question, durationQuote] of [
 }
 
 test("a second look fills a gap but never overrides the first", async () => {
-  const a = await ask("My 3 hour flight was cancelled 2 hours before departure", [
+  const a = await ask("My 3 hour flight was cancelled by IndiGo 2 hours before departure", [
     { noticeQuote: "2 hours before departure", durationQuote: null }, { noticeQuote: "3 hour flight", durationQuote: "3 hour flight" },
   ]);
   assert.equal(calls, 2);
@@ -122,7 +122,7 @@ test("a second look fills a gap but never overrides the first", async () => {
 });
 
 test("missed same-ticket connection: paragraph 3.3.2 applies", async () => {
-  const a = await ask("My 3 hour flight was cancelled and I missed my connecting flight on the same ticket", {
+  const a = await ask("My 3 hour flight was cancelled by IndiGo and I missed my connecting flight on the same ticket", {
     durationQuote: "3 hour flight", missedConnectionQuote: "missed my connecting flight", sameTicketQuote: "same ticket",
   });
   assertShape(a);
@@ -165,7 +165,7 @@ test("extraordinary circumstances: no compensation", async () => {
 });
 
 test("a technical fault is not treated as extraordinary", async () => {
-  const a = await ask("My 3 hour flight was cancelled 2 hours before due to a technical fault", {
+  const a = await ask("My 3 hour flight was cancelled by IndiGo 2 hours before due to a technical fault", {
     noticeQuote: "2 hours before", durationQuote: "3 hour flight", causeQuote: "technical fault",
   });
   assertCapped(a, "₹10,000");
@@ -180,14 +180,14 @@ test("missing flight duration: asks for it, gives no amount", async () => {
 });
 
 test("missing notice time: asks for it, compensation stays conditional", async () => {
-  const a = await ask("My 90 minute flight was cancelled", { durationQuote: "90 minute flight" });
+  const a = await ask("My 90 minute flight was cancelled by IndiGo", { durationQuote: "90 minute flight" });
   assertShape(a);
   assert.match(a.owed, /If you were told less than 24 hours.*need to know: how long before departure/);
   assertCapped({ ...a, complaint: "" }, "₹7,500");
 });
 
 test("a ₹3,200 fare is accepted and never becomes the compensation", async () => {
-  const a = await ask("My 3 hour flight was cancelled without notice, my fare was ₹3,200", {
+  const a = await ask("My 3 hour flight was cancelled by IndiGo without notice, my fare was ₹3,200", {
     noticeQuote: "without notice", durationQuote: "3 hour flight",
   });
   assertShape(a);
@@ -195,7 +195,7 @@ test("a ₹3,200 fare is accepted and never becomes the compensation", async () 
 });
 
 test("flight number AI2026, a year and a PIN code cause no rejection", async () => {
-  const a = await ask("AI2026 flight on 27 December 2026 from 700001 was cancelled 3 hours before, 90 minute flight", {
+  const a = await ask("Air India AI2026 flight on 27 December 2026 from 700001 was cancelled 3 hours before, 90 minute flight", {
     noticeQuote: "3 hours before", durationQuote: "90 minute flight",
   });
   assertShape(a);
@@ -226,8 +226,8 @@ test("'2 hours ago' and a delay are not read as notice or flight length", async 
 });
 
 for (const [language, code, question, quotes, amount, capWords] of [
-  ["Hindi", "hi-IN", "मेरी flight उड़ान से दो घंटे पहले cancel हो गई, flight डेढ़ घंटे की थी", { noticeQuote: "दो घंटे पहले", durationQuote: "डेढ़ घंटे" }, "₹7,500", "जो भी कम हो"],
-  ["Bengali", "bn-IN", "আমার flight ছাড়ার ২ ঘণ্টা আগে cancel হয়েছে, flight আড়াই ঘণ্টার", { noticeQuote: "২ ঘণ্টা আগে", durationQuote: "আড়াই ঘণ্টার" }, "₹10,000", "যেটি কম"],
+  ["Hindi", "hi-IN", "मेरी IndiGo flight उड़ान से दो घंटे पहले cancel हो गई, flight डेढ़ घंटे की थी", { noticeQuote: "दो घंटे पहले", durationQuote: "डेढ़ घंटे" }, "₹7,500", "जो भी कम हो"],
+  ["Bengali", "bn-IN", "আমার IndiGo flight ছাড়ার ২ ঘণ্টা আগে cancel হয়েছে, flight আড়াই ঘণ্টার", { noticeQuote: "২ ঘণ্টা আগে", durationQuote: "আড়াই ঘণ্টার" }, "₹10,000", "যেটি কম"],
 ]) {
   test(`${language} keeps the cap in ${language} and in the DGCA's English`, async () => {
     const a = await ask(question, quotes, code);

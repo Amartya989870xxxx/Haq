@@ -5,8 +5,8 @@ import { EVENTS, MAX_CASES, MAX_LENGTH, QUOTES, type CaseRecord, type Entry, typ
 import { activeCase, buildCase, choices, describe, factsOf, isAcknowledgement, isCovered, join, knownCases, nameOf, nextCase, openQuestion, parseHistory, placeMessage, readChoice, readYesNo, withoutLatest, type Case } from "../../../lib/case.ts";
 import { languageOf, WORDS } from "../../../lib/answer.ts";
 import { indiaToday, readOnlyDate } from "../../../lib/dates.ts";
-import { isOnlyAirline, readOrigin } from "../../../lib/details.ts";
-import { normalize, TIME_WORD } from "../../../lib/facts.ts";
+import { isNoName, isOnlyAirline, readOrigin } from "../../../lib/details.ts";
+import { findQuotes, normalize, TIME_WORD } from "../../../lib/facts.ts";
 import { FLIGHT_CANCELLATION as RULE, mayAnswer } from "../../../lib/register/rules.ts";
 import { compose } from "../../../lib/reply.ts";
 import { readUnderstanding, UNDERSTAND_PROMPT, type Reading } from "../../../lib/understand.ts";
@@ -147,9 +147,9 @@ export async function POST(request: Request) {
     if (isAcknowledgement(question)) return ask(whichFact(current), { quotes: {}, case: null });
   }
   const open = current?.open;
-  const answersHaq = ((open === "complained" || open === "cancelled" || open === "india") && readYesNo(question)) || ((open === "airline" || open === "origin") && isOnlyAirline(question)) || (current?.carrier && current.carrier.origin === "unknown" && readOrigin(question, current.carrier.name, open === "origin"));
+  const answersHaq = ((open === "complained" || open === "cancelled" || open === "india") && readYesNo(question)) || ((open === "airline" || open === "origin" || open === "operator") && isOnlyAirline(question)) || (current?.carrier && current.carrier.origin === "unknown" && readOrigin(question, current.carrier.name, open)) || (current && isCovered(current) && !current.details.airline && isNoName(question, open));
   if (answersHaq) return answer(add(history, { quotes: {}, case: active }));
-  const onlyDate = open === "date" || open === "origin" ? readOnlyDate(question) : null;
+  const onlyDate = open === "date" || open === "origin" || open === "operator" ? readOnlyDate(question) : null;
   if (onlyDate) return answer(add(history, { quotes: { flightDateQuote: onlyDate }, case: active }));
   if (isAcknowledgement(question)) return ask(t.welcome, { quotes: {}, case: null });
   // The same message again, for example to see the answer in another language.
@@ -183,7 +183,9 @@ export async function POST(request: Request) {
       reading = understood;
       place ??= understood ? placeMessage(question, quotes, understood, entries, Math.max(nextCase(entries), taken + 1)) : 1;
       // Haq had just asked something, and this describes no new problem, so it is the answer.
-      if (place === null && open && open !== "date" && quotes.event !== "other_problem" && understood?.label === "unclear" && understood.understanding.happened === "not_said") place = active;
+      // The date and the airline are asked along with a full answer, so there only a date or a name is one.
+      const isAsked = open === "operator" ? !!quotes.airlineQuote && findQuotes(normalize(question), quotes.airlineQuote).length > 0 : !!open && open !== "date";
+      if (place === null && isAsked && quotes.event !== "other_problem" && understood?.label === "unclear" && understood.understanding.happened === "not_said") place = active;
       if (place === null) break;
       const it = buildCase(add(entries, { quotes, case: place }), place);
       const facts = factsOf(it);

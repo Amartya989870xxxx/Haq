@@ -51,9 +51,10 @@ Before saying what is owed, Haq checks these in order (`stopFor` in `lib/reply.t
 |---|---|---|
 | Indian | In a list of Indian airlines | The amounts in 3.3.2 |
 | Foreign | In the list of foreign airlines | The rule, without an amount: 3.6.1 allows its home country's rules or these amounts |
-| Unknown | In neither list, or a name both kinds have used (AirAsia) | The rule, without an amount. Says it cannot verify the airline and asks whether it is Indian |
+| Unknown | In neither list, or a name both kinds have used (AirAsia) | The rule, without an amount. Says it cannot verify the airline, and what would settle it: an Air Operator Certificate from DGCA, or another "operated by" name on the ticket |
+| Not named | No airline was said, or two that are not both Indian | The rule, without an amount. Asks which airline operated the flight |
 
-For an unknown airline, only the person's answer changes the state. After "yes", Haq gives the amount and says that it rests on their word. After "no", it treats the airline as foreign, on their word. After "I don't know", it stays unknown.
+Only the lists decide. If the person says an unlisted airline is Indian or foreign, Haq notes it as their word, keeps it unknown and names no amount, in the answer or the letter. After "I don't know", it does not ask again. To give an amount for a new airline, check it against an official source and add it to a list.
 
 If no route or date was given, the answer states them as a condition.
 
@@ -63,8 +64,6 @@ If no route or date was given, the answer states them as a condition.
 2. When the cancellation and the flight fall on different sides of a rule change, Haq does not choose. *Awaiting human legal review.*
 3. A flight that neither starts nor ends in India is outside the rule, even with an Indian airline. *Awaiting human legal review.*
 4. Foreign airlines are held to 3.3.1 to 3.3.4, with only the amount left open. *Awaiting human legal review.*
-
-The reviewer should also check whether a person's own word is enough to treat an unlisted airline as Indian and name an amount. *Awaiting human legal review.*
 
 ## Versions and dates
 

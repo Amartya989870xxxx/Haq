@@ -17,7 +17,7 @@ test("Haq asks which fact is right, and a thank you gets a short reply", async (
   try {
     await page.go("/app");
     await page.click(button("English"));
-    await ask(page, "My flight was cancelled 3 hours before departure. It was a 2 hour flight");
+    await ask(page, "My IndiGo flight was cancelled 3 hours before departure. It was a 2 hour flight");
     assert.match(await all(), /₹7,500/);
     await say("They cancelled it 5 days before departure", "Reply yes or no");
     await sleep(700);

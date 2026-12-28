@@ -36,11 +36,17 @@ export const EN = {
   askWhen: (from: string) => `Which version of the rule applies depends on the dates, because the one I have started on ${from}. What date was the flight, and when were you told it was cancelled?`,
   between: (from: string) => `You were told before ${from} and the flight was on or after it. The rule changed that day and does not say which of the two dates decides, so I can’t tell you which version applies.`,
   foreign: (name: string) => `${name} is a foreign airline.`,
-  saidForeign: (name: string) => `You said ${name} is not an Indian airline.`,
-  saidIndian: (name: string) => `You said ${name} is an Indian airline. I can’t verify that, and the amount depends on it.`,
+  noAirline: "The amount also depends on which airline operated the flight, so I can’t tell you one yet.",
+  findAirline: "The operating airline’s name is on your ticket or booking email, often after “operated by”. Tell me when you find it.",
+  askOperator: "Which airline operated the flight?",
+  needOperator: "which airline operated the flight",
+  saidIndian: (name: string) => `You said ${name} is an Indian airline. I can’t verify that.`,
+  saidForeign: (name: string) => `You said ${name} is not an Indian airline. I can’t verify that.`,
   unknownAirline: (name: string) => `I can’t verify whether ${name} is an Indian or a foreign airline.`,
+  unknownAmount: "The amount depends on this, and I name one only for airlines on my own checked list.",
+  settleAirline: "To settle it, ask the airline in writing whether it holds an Air Operator Certificate from DGCA, India’s aviation regulator, or check with DGCA (dgca.gov.in). Also ask which rule it uses and how much it will pay.",
+  otherOperator: "If your ticket shows another airline after “operated by”, tell me its name.",
   foreignAmount: "For a foreign airline, the amount can follow the rules of its home country or the Indian rule, so I can’t tell you an amount. Ask the airline to say in writing which rule it uses and how much it will pay.",
-  askOrigin: (name: string) => `Is ${name} an Indian airline? Reply yes, no, or “I don’t know”.`,
   letterForeign: "Please provide either an alternate flight acceptable to me, or a full ticket refund plus the compensation due, and tell me in writing which rule you used for the amount.",
   toldTwoWeeks: "You were told at least two weeks before departure.",
   toldOneDay: "You were told at least 24 hours before departure.",
@@ -60,7 +66,6 @@ export const EN = {
   needNotice: "how long before departure the airline told you",
   needDuration: "how long the flight was meant to take",
   needDate: "the date of the flight",
-  needOrigin: (name: string) => `whether ${name} is an Indian airline (reply yes, no, or “I don’t know”)`,
   needTicket: "whether the connecting flight was on the same ticket number",
   stepSend: "Send the complaint below to the airline. Fill in the parts in [brackets] first.",
   stepAsk: (items: string[]) => `Find out ${items.join(", and ")}. Then ask me again with these details.`,
@@ -98,11 +103,17 @@ export const HI: typeof EN = {
   askWhen: (from) => `कौन सा नियम लागू होगा, यह तारीखों पर निर्भर है, क्योंकि मेरे पास वाला नियम ${from} से शुरू हुआ। फ्लाइट किस तारीख की थी, और रद्द होने की बात आपको कब बताई गई?`,
   between: (from) => `आपको ${from} से पहले बताया गया, और फ्लाइट उस दिन या उसके बाद की थी। नियम उसी दिन बदला, और उसमें नहीं लिखा कि इन दोनों में से कौन सी तारीख मानी जाएगी, इसलिए मैं नहीं बता सकता कि कौन सा संस्करण लागू है।`,
   foreign: (name) => `${name} विदेशी एयरलाइन है।`,
-  saidForeign: (name) => `आपने बताया कि ${name} भारतीय एयरलाइन नहीं है।`,
-  saidIndian: (name) => `आपने बताया कि ${name} भारतीय एयरलाइन है। मैं इसकी पुष्टि नहीं कर सकता, और रकम इसी पर निर्भर है।`,
+  noAirline: "रकम इस पर भी निर्भर है कि फ्लाइट किस एयरलाइन ने चलाई, इसलिए मैं अभी रकम नहीं बता सकता।",
+  findAirline: "फ्लाइट चलाने वाली एयरलाइन का नाम आपके टिकट या बुकिंग ईमेल पर होता है, अक्सर “operated by” के बाद। मिलने पर मुझे बताएँ।",
+  askOperator: "फ्लाइट किस एयरलाइन ने चलाई थी?",
+  needOperator: "फ्लाइट किस एयरलाइन ने चलाई",
+  saidIndian: (name) => `आपने बताया कि ${name} भारतीय एयरलाइन है। मैं इसकी पुष्टि नहीं कर सकता।`,
+  saidForeign: (name) => `आपने बताया कि ${name} भारतीय एयरलाइन नहीं है। मैं इसकी पुष्टि नहीं कर सकता।`,
   unknownAirline: (name) => `मैं पुष्टि नहीं कर सकता कि ${name} भारतीय एयरलाइन है या विदेशी।`,
+  unknownAmount: "रकम इसी पर निर्भर है, और मैं रकम सिर्फ़ उन एयरलाइनों के लिए बताता हूँ जो मेरी जाँची हुई सूची में हैं।",
+  settleAirline: "इसे पक्का करने के लिए एयरलाइन से लिखित में पूछें कि क्या उसके पास भारत के विमानन नियामक DGCA का Air Operator Certificate है, या DGCA (dgca.gov.in) से पता करें। यह भी पूछें कि वह कौन सा नियम मानती है और कितनी रकम देगी।",
+  otherOperator: "अगर आपके टिकट पर “operated by” के बाद किसी और एयरलाइन का नाम है, तो मुझे वह नाम बताएँ।",
   foreignAmount: "विदेशी एयरलाइन की रकम उसके अपने देश के नियम से या भारतीय नियम से तय हो सकती है, इसलिए मैं रकम नहीं बता सकता। एयरलाइन से लिखित में पूछें कि वह कौन सा नियम मानती है और कितनी रकम देगी।",
-  askOrigin: (name) => `क्या ${name} भारतीय एयरलाइन है? हाँ, नहीं या “पता नहीं” लिखें।`,
   letterForeign: "कृपया या तो मेरी मंज़ूरी वाली दूसरी फ्लाइट दें, या टिकट का पूरा रिफंड और साथ में बनने वाला मुआवज़ा दें, और लिखित में बताएँ कि रकम किस नियम से तय की।",
   toldTwoWeeks: "आपको उड़ान से कम से कम दो हफ्ते पहले बताया गया था।",
   toldOneDay: "आपको उड़ान से कम से कम 24 घंटे पहले बताया गया था।",
@@ -122,7 +133,6 @@ export const HI: typeof EN = {
   needNotice: "एयरलाइन ने उड़ान से कितने समय पहले बताया",
   needDuration: "फ्लाइट कितने समय की थी",
   needDate: "फ्लाइट की तारीख",
-  needOrigin: (name) => `${name} भारतीय एयरलाइन है या नहीं (हाँ, नहीं या “पता नहीं” लिखें)`,
   needTicket: "कनेक्टिंग फ्लाइट उसी टिकट नंबर पर थी या नहीं",
   stepSend: "नीचे दी गई शिकायत एयरलाइन को भेजें। पहले [ब्रैकेट] वाली जगहें भरें।",
   stepAsk: (items) => `पता करें: ${items.join(", और ")}। फिर यह जानकारी देकर मुझसे दोबारा पूछें।`,
@@ -160,11 +170,17 @@ export const BN: typeof EN = {
   askWhen: (from) => `কোন নিয়ম খাটবে তা তারিখের উপর নির্ভর করে, কারণ আমার কাছে থাকা নিয়মটি ${from} থেকে শুরু। ফ্লাইটটি কোন তারিখের ছিল, আর বাতিলের কথা আপনাকে কবে জানানো হয়েছিল?`,
   between: (from) => `আপনাকে ${from}-এর আগে জানানো হয়েছিল, আর ফ্লাইটটি ছিল সেই দিন বা তার পরে। নিয়মটি সেই দিনই বদলেছে, আর এই দুটি তারিখের কোনটি ধরা হবে তা সেখানে লেখা নেই, তাই কোন সংস্করণ খাটবে তা আমি বলতে পারি না।`,
   foreign: (name) => `${name} একটি বিদেশি এয়ারলাইন।`,
-  saidForeign: (name) => `আপনি জানিয়েছেন ${name} ভারতীয় এয়ারলাইন নয়।`,
-  saidIndian: (name) => `আপনি জানিয়েছেন ${name} ভারতীয় এয়ারলাইন। আমি তা যাচাই করতে পারি না, আর টাকার পরিমাণ এর উপরেই নির্ভর করে।`,
+  noAirline: "টাকার পরিমাণ ফ্লাইটটি কোন এয়ারলাইন চালিয়েছিল তার উপরেও নির্ভর করে, তাই আমি এখনই পরিমাণ বলতে পারি না।",
+  findAirline: "যে এয়ারলাইন ফ্লাইটটি চালিয়েছিল তার নাম আপনার টিকিট বা বুকিং ইমেলে থাকে, প্রায়ই “operated by”-এর পরে। পেলে আমাকে জানান।",
+  askOperator: "ফ্লাইটটি কোন এয়ারলাইন চালিয়েছিল?",
+  needOperator: "ফ্লাইটটি কোন এয়ারলাইন চালিয়েছিল",
+  saidIndian: (name) => `আপনি জানিয়েছেন ${name} ভারতীয় এয়ারলাইন। আমি তা যাচাই করতে পারি না।`,
+  saidForeign: (name) => `আপনি জানিয়েছেন ${name} ভারতীয় এয়ারলাইন নয়। আমি তা যাচাই করতে পারি না।`,
   unknownAirline: (name) => `${name} ভারতীয় না বিদেশি এয়ারলাইন, তা আমি যাচাই করতে পারি না।`,
+  unknownAmount: "টাকার পরিমাণ এর উপরেই নির্ভর করে, আর আমি শুধু আমার যাচাই করা তালিকার এয়ারলাইনের জন্যই পরিমাণ বলি।",
+  settleAirline: "নিশ্চিত হতে এয়ারলাইনের কাছে লিখিতভাবে জানতে চান ভারতের বিমান নিয়ন্ত্রক DGCA-র Air Operator Certificate তাদের আছে কি না, অথবা DGCA (dgca.gov.in) থেকে জেনে নিন। তারা কোন নিয়ম মানে আর কত টাকা দেবে, তাও জানতে চান।",
+  otherOperator: "আপনার টিকিটে “operated by”-এর পরে অন্য এয়ারলাইনের নাম থাকলে আমাকে সেই নাম জানান।",
   foreignAmount: "বিদেশি এয়ারলাইনের ক্ষেত্রে টাকার পরিমাণ তার নিজের দেশের নিয়মে বা ভারতীয় নিয়মে ঠিক হতে পারে, তাই আমি পরিমাণ বলতে পারি না। এয়ারলাইনের কাছে লিখিতভাবে জানতে চান তারা কোন নিয়ম মানে আর কত টাকা দেবে।",
-  askOrigin: (name) => `${name} কি ভারতীয় এয়ারলাইন? হ্যাঁ, না বা “জানি না” লিখুন।`,
   letterForeign: "অনুগ্রহ করে হয় আমার পছন্দমতো অন্য ফ্লাইট দিন, নয়তো টিকিটের পুরো রিফান্ড এবং সঙ্গে প্রাপ্য ক্ষতিপূরণ দিন, আর কোন নিয়মে পরিমাণ ঠিক করেছেন তা লিখিতভাবে জানান।",
   toldTwoWeeks: "আপনাকে ফ্লাইট ছাড়ার অন্তত দুই সপ্তাহ আগে জানানো হয়েছিল।",
   toldOneDay: "আপনাকে ফ্লাইট ছাড়ার অন্তত 24 ঘণ্টা আগে জানানো হয়েছিল।",
@@ -184,7 +200,6 @@ export const BN: typeof EN = {
   needNotice: "ফ্লাইট ছাড়ার কত আগে এয়ারলাইন আপনাকে জানিয়েছে",
   needDuration: "ফ্লাইটটি কত সময়ের ছিল",
   needDate: "ফ্লাইটের তারিখ",
-  needOrigin: (name) => `${name} ভারতীয় এয়ারলাইন কি না (হ্যাঁ, না বা “জানি না” লিখুন)`,
   needTicket: "কানেক্টিং ফ্লাইটটি একই টিকিট নম্বরে ছিল কি না",
   stepSend: "নিচের অভিযোগটি এয়ারলাইনকে পাঠান। আগে [ব্র্যাকেট]-এর জায়গাগুলি পূরণ করুন।",
   stepAsk: (items) => `জেনে নিন: ${items.join(", এবং ")}। তারপর এই তথ্য দিয়ে আমাকে আবার জিজ্ঞাসা করুন।`,
@@ -206,7 +221,7 @@ export const BN: typeof EN = {
 // ---------- The rule: paragraphs 3.3.1 to 3.3.4 ----------
 
 type Carrier = { name: string; origin: "indian" | "foreign" | "unknown"; said: "indian" | "foreign" | "unknown" | null };
-type Booking = { flightNumber?: string; pnr?: string; date?: string; carrier?: Carrier | null };
+type Booking = { flightNumber?: string; pnr?: string; date?: string; carrier?: Carrier | null; noName?: boolean };
 const FLIGHT_NUMBER = /\[(flight number|फ्लाइट नंबर|ফ্লাইট নম্বর)\]/;
 const DATE = /\[(date|तारीख|তারিখ)\]/;
 export const fillIn = (letter: string, { flightNumber, pnr, date }: Booking) =>
@@ -218,11 +233,15 @@ export const WORDS = { en: EN, hi: HI, bn: BN };
 
 export type Lang = keyof typeof WORDS;
 
-// Why the airline leaves the amount open (3.6.1), or whose word a named amount rests on.
-export function aboutAirline({ name, origin, said }: Carrier, lang: Lang): string[] {
+// Why no amount is named. Only an airline in Haq's own lists settles that: what the person says
+// about one is repeated to them, with what would settle it, but it never brings an amount.
+export function aboutAirline(carrier: Carrier | null, lang: Lang): string[] {
   const t = WORDS[lang];
-  if (origin === "indian") return said ? [t.saidIndian(name)] : [];
-  return [origin === "unknown" ? t.unknownAirline(name) : said ? t.saidForeign(name) : t.foreign(name), t.foreignAmount];
+  if (!carrier) return [t.noAirline];
+  const { name, origin, said } = carrier;
+  if (origin === "indian") return [];
+  if (origin === "foreign") return [t.foreign(name), t.foreignAmount];
+  return [said === "indian" ? t.saidIndian(name) : said === "foreign" ? t.saidForeign(name) : t.unknownAirline(name), t.unknownAmount, t.settleAirline, ...(said ? [] : [t.otherOperator])];
 }
 
 // `details` fills in what the person has already said about the booking.
@@ -236,8 +255,8 @@ export function buildAnswer(facts: Facts, lang: Lang, details: Booking = {}, con
   const letter: string[] = [fillIn(t.letterStart, details)];
   const missing: string[] = [];
   const { choice, late, noContact, extraordinary, foreign } = RULE.paragraphs;
-  const airline = details.carrier ? aboutAirline(details.carrier, lang) : [];
-  const amount = facts.airline ? airline : cap ? [t.amount(cap), ...airline] : [t.amountUnknown];
+  const unnamed = facts.airline === "unnamed";
+  const amount = [...(facts.airline && !(unnamed && !facts.cap) ? [] : [cap ? t.amount(cap) : t.amountUnknown]), ...(facts.airline ? aboutAirline(details.carrier ?? null, lang) : [])];
   let namesAmount = true; // whether compensation, and so where the airline is from, matters here
   let paragraphs: string[];
 
@@ -261,7 +280,7 @@ export function buildAnswer(facts: Facts, lang: Lang, details: Booking = {}, con
     }
     owed.push(t.compensation, ...amount, t.exceptions);
     letter.push(facts.airline ? t.letterForeign : cap ? t.letterCompensation(cap) : t.letterCompensationUnknown);
-    if (!cap && !facts.airline) missing.push(t.needDuration);
+    if (!facts.cap && (!facts.airline || unnamed)) missing.push(t.needDuration);
     paragraphs = [late, noContact, extraordinary, ...(facts.airline ? [foreign] : [])];
   } else {
     // 3.3.1: alternate flight or refund. 3.3.2 is only mentioned as a possibility.
@@ -281,8 +300,8 @@ export function buildAnswer(facts: Facts, lang: Lang, details: Booking = {}, con
     }
     const compensationPossible = !facts.notice || askTicket;
     if (compensationPossible) {
-      if (cap || facts.airline) owed.push(...amount);
-      else missing.push(t.needDuration);
+      if (facts.cap || facts.airline) owed.push(...amount);
+      if (!facts.cap && (!facts.airline || unnamed)) missing.push(t.needDuration);
       owed.push(t.exceptions);
       letter.push(t.letterConfirm);
     }
@@ -291,10 +310,11 @@ export function buildAnswer(facts: Facts, lang: Lang, details: Booking = {}, con
   }
 
   if (condition) owed.push(condition);
-  // Asked until they answer. "I don’t know" is an answer too.
-  const unknown = details.carrier?.origin === "unknown" && !details.carrier.said && namesAmount ? details.carrier.name : null;
+  // Which airline it was matters only where an amount would be named. Someone who said they do not
+  // know it is not asked again.
+  const needsAirline = namesAmount && (unnamed ? !details.noName : facts.airline === "unknown" && !details.carrier?.said);
   // The airline and the date change nothing the steps tell them to find out, only what the letter still lacks.
-  const need = [...missing, ...(unknown ? [t.needOrigin(unknown)] : []), ...(details.date ? [] : [t.needDate])];
+  const need = [...missing, ...(unnamed && needsAirline ? [t.needOperator] : []), ...(details.date ? [] : [t.needDate])];
   if (need.length) owed.push(t.need(need));
   const requests = letter.slice(1); // what the letter says after its opening
   letter.push(t.letterEnd(paragraphs.join(", ")));
@@ -308,5 +328,5 @@ export function buildAnswer(facts: Facts, lang: Lang, details: Booking = {}, con
     source: `${SOURCE}, paragraph ${paragraphs.join(", ")}`,
     reviewed: statusOf(RULE).legalReviewCompleted,
   };
-  return { answer, requests, paragraphs, missing, unknown };
+  return { answer, requests, paragraphs, missing, namesAmount, needsAirline };
 }

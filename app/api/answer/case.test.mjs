@@ -90,7 +90,7 @@ test("the original grievance survives a conversation of 100 messages", async () 
 
 test("facts and corrections from the middle of a long conversation are kept too", async () => {
   const it = chat();
-  await it.say("The airline cancelled my flight", { cancelledBy: "airline" });
+  await it.say("IndiGo cancelled my flight", { cancelledBy: "airline" });
   await it.say("It was a 2 hour flight", { durationQuote: "2 hour flight" });
   await it.say("They told me 5 days before", { noticeQuote: "5 days before" });
   await it.say("Sorry, it was 3 hours before", { noticeQuote: "3 hours before" });

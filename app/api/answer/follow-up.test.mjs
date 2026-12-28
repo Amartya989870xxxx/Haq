@@ -47,15 +47,15 @@ async function talk(...messages) {
   return { ...answer, history };
 }
 
-const FIRST = ["The airline cancelled my flight 3 hours before departure. It was a 2 hour flight.", { cancelledBy: "airline", noticeQuote: "3 hours before departure", durationQuote: "2 hour flight" }];
+const FIRST = ["IndiGo cancelled my flight 3 hours before departure. It was a 2 hour flight.", { cancelledBy: "airline", noticeQuote: "3 hours before departure", durationQuote: "2 hour flight" }];
 const LETTER = ["Show me the letter", {}, { ...SAME, wants: "letter" }];
 const amounts = (a) => [...new Set((a.owed ?? a.reply?.letter?.text)?.match(/₹[\d,]+\d/g) ?? [])];
 
 test("details given one message at a time add up", async () => {
-  const a = await talk(["My flight was cancelled", { cancelledBy: "airline" }], ["It was a 5 hrs flight", { durationQuote: "5 hrs flight" }], ["they told me 2 hours before", { noticeQuote: "2 hours before" }]);
+  const a = await talk(["My IndiGo flight was cancelled", { cancelledBy: "airline" }], ["It was a 5 hrs flight", { durationQuote: "5 hrs flight" }], ["they told me 2 hours before", { noticeQuote: "2 hours before" }]);
   assert.deepEqual(amounts(a), ["₹10,000"]);
   assert.match(a.owed, /I need to know: the date of the flight\.$/, "only the date is left");
-  const b = await talk(["My flight on 20 December was cancelled", { cancelledBy: "airline", flightDateQuote: "20 December" }], ["It was a 5 hrs flight", { durationQuote: "5 hrs flight" }], ["they told me 2 hours before", { noticeQuote: "2 hours before" }]);
+  const b = await talk(["My IndiGo flight on 20 December was cancelled", { cancelledBy: "airline", flightDateQuote: "20 December" }], ["It was a 5 hrs flight", { durationQuote: "5 hrs flight" }], ["they told me 2 hours before", { noticeQuote: "2 hours before" }]);
   assert.doesNotMatch(b.owed, /I need to know/);
 });
 
@@ -73,7 +73,7 @@ test("a reason can be added and then taken back", async () => {
 });
 
 test("another flight does not borrow facts, and neither do messages after it", async () => {
-  const other = ["My sister's flight was cancelled too", { cancelledBy: "airline" }, another("flight was cancelled", "cancellation")];
+  const other = ["My sister's Akasa flight was cancelled too", { cancelledBy: "airline" }, another("Akasa flight was cancelled", "cancellation")];
   assert.deepEqual(amounts(await talk(FIRST, other)), []);
   const a = await talk(FIRST, other, ["It was a 1 hour flight", { durationQuote: "1 hour flight" }, { ...SAME, case: "2" }]);
   assert.deepEqual(amounts(a), ["₹5,000"]);
@@ -107,7 +107,7 @@ test("an unclear reply about the subject leads to a question, not a guess", asyn
   for (const about of [{ ...SAME, case: "maybe" }, { ...SAME, case: "7" }, {}, [], "not JSON at all", '{"case": "1"']) {
     const a = await talk(FIRST, ["It was a 3 hour flight", { durationQuote: "3 hour flight" }, about]);
     assert.equal(a.covered, false, JSON.stringify(about));
-    assert.match(a.message, /^Which problem is this about\?.* 1: “The airline cancelled my flight.*2: a new problem\.$/);
+    assert.match(a.message, /^Which problem is this about\?.* 1: “IndiGo cancelled my flight.*2: a new problem\.$/);
     assert.equal(a.record.case, null);
   }
 });

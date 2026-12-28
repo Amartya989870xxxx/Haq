@@ -67,6 +67,25 @@ export const bn: Text = {
     "কুয়াশার জন্য আমার ফ্লাইট বাতিল হয়েছে।",
   ],
 
+  // REVIEW: down to the end of `reply`, not checked by a fluent reader. See docs/translation-review.md.
+  notRead: "আপনার মেসেজ রাখা আছে, কিন্তু এখনও আপনার বিষয়টিতে যোগ হয়নি।",
+  recordingKept: "এই পাতা বন্ধ না করা পর্যন্ত আপনার রেকর্ডিং এখানেই আছে।",
+  reply: {
+    contact: {
+      first: (airline) => `${airline}: কাস্টমার কেয়ার`,
+      nodal: (airline) => `${airline}: নোডাল অফিসার`,
+      appellate: (airline) => `${airline}: অ্যাপিলেট অথরিটি`,
+    },
+    letter: { first: "অভিযোগের চিঠি", nodal: "নোডাল অফিসারকে চিঠি", appellate: "অ্যাপিলেট অথরিটিকে চিঠি", airsewa: "AirSewa-র জন্য লেখা" },
+    email: "ইমেল",
+    phone: "ফোন",
+    generalPhone: "ফোন (সাধারণ কাস্টমার কেয়ার)",
+    whatsapp: "WhatsApp",
+    website: "ওয়েবসাইট",
+    noPhone: "এই ধাপের নিশ্চিত ফোন নম্বর হকের কাছে নেই।",
+    checked: (date) => `${date} তারিখে দেখা হয়েছে।`,
+  },
+
   gmail: {
     title: "আপনার Gmail-এ রাখুন",
     airline: "কোন এয়ারলাইন ফ্লাইট বাতিল করেছে?",

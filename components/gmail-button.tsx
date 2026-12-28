@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { firstRecipient, OTHER_AIRLINE } from "@/lib/gmail/recipients";
+import { OTHER_AIRLINE, recipientFor } from "@/lib/gmail/recipients";
 import type { Language, Text } from "@/lib/i18n";
-import { AIRLINES, findAirline } from "@/lib/register/contacts";
+import { AIRLINES, findAirline, type Stage } from "@/lib/register/contacts";
 
 export type GmailResult = "connected" | "denied" | "permission" | "failed";
 export type Gmail = {
@@ -15,21 +15,21 @@ export type Gmail = {
 };
 
 type Notice = keyof Text["gmail"]["notices"];
-type Props = { t: Text; gmail: Gmail; turnId: string; language: Language; complaint: string };
+type Props = { t: Text; gmail: Gmail; turnId: string; language: Language; complaint: string; stage: Exclude<Stage, "airsewa">; airline: string | null };
 
 const link = "font-medium text-cobalt underline underline-offset-4 hover:text-navy";
 const primary = "min-h-11 rounded-full bg-navy px-5 font-medium text-white transition-colors not-disabled:hover:bg-navy-light disabled:opacity-50";
 
-export function GmailButton({ t, gmail, turnId, language, complaint }: Props) {
+export function GmailButton({ t, gmail, turnId, language, complaint, stage, airline: known }: Props) {
   const returned = gmail.returned?.turnId === turnId ? gmail.returned : null;
-  const [airlineId, setAirlineId] = useState(returned?.airline ?? "");
+  const [airlineId, setAirlineId] = useState(returned?.airline ?? known ?? "");
   const [notice, setNotice] = useState<Notice | null>(returned?.result ?? null);
   const [working, setWorking] = useState(false);
   const box = useRef<HTMLElement>(null);
   const airline = findAirline(airlineId);
-  const email = firstRecipient(airlineId);
+  const email = recipientFor(airlineId, stage);
   // Some airlines take a first complaint only on their website. A draft would have nowhere right to go.
-  const website = airline?.first.by === "website" ? airline.first.url : null;
+  const website = stage === "first" && airline?.first.by === "website" ? airline.first.url : null;
   const cameBack = returned !== null;
 
   useEffect(() => {
@@ -54,7 +54,7 @@ export function GmailButton({ t, gmail, turnId, language, complaint }: Props) {
   }
 
   async function saveDraft() {
-    const { ok, status, data } = await call("drafts", { airline: airlineId, language, complaint });
+    const { ok, status, data } = await call("drafts", { airline: airlineId, language, complaint, stage });
     if (ok) return setNotice(data.to ? "saved" : "savedNoAddress");
     if (status === 401) gmail.setConnected(false);
     setNotice(status === 401 ? "reconnect" : "draftFailed");
@@ -73,6 +73,7 @@ export function GmailButton({ t, gmail, turnId, language, complaint }: Props) {
         <span className="block text-base text-slate">{t.gmail.airline}</span>
         <select
           value={airlineId}
+          disabled={stage !== "first" && known !== null} // this letter names its airline
           onChange={(e) => {
             setAirlineId(e.target.value);
             setNotice(null);
@@ -94,7 +95,7 @@ export function GmailButton({ t, gmail, turnId, language, complaint }: Props) {
               {t.gmail.to} <strong className="font-semibold">{email}</strong>.{" "}
             </>
           ) : (
-            <>{airline ? t.gmail.website(airline.name) : t.gmail.noAddress} </>
+            <>{airline && website ? t.gmail.website(airline.name) : t.gmail.noAddress} </>
           )}
           {airline && (
             <a href={airline.page} target="_blank" rel="noreferrer" className={link}>{email ? t.gmail.addressSource : t.gmail.stepsSource}</a>

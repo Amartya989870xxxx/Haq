@@ -12,7 +12,7 @@ import { SiteHeader } from "@/components/site-header";
 import { PageSkeleton } from "@/components/skeleton";
 import { TurnView } from "@/components/turn-view";
 import { conversations, useConversations } from "@/lib/conversation-store";
-import { addTurn, changeTurn, newId, previousMessages, takenCases, removeTurn, renameConversation, type Turn } from "@/lib/conversations";
+import { addTurn, changeTurn, isAnswer, newId, previousMessages, removeTurn, renameConversation, takenCases, type Turn } from "@/lib/conversations";
 import { guideSteps } from "@/lib/guide";
 import SAMPLE from "@/lib/guide-sample.json";
 import { fromScript, fromSpeechCode, TEXT, type ErrorKey, type Language } from "@/lib/i18n";
@@ -57,6 +57,9 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
   const [returned, setReturned] = useState<Gmail["returned"]>(back.pending && { turnId: back.pending.turnId, airline: back.pending.airline, result: back.result });
   const [gmail, setGmail] = useState({ available: false, connected: false });
   const [error, setError] = useState<ErrorKey | null>(null); // microphone and speech problems
+  // A recording that was not written down. It stays until it is sent, replaced or put away.
+  const [unsent, setUnsent] = useState<{ conversationId: string; audio: Blob; failure: ErrorKey } | null>(null);
+  const waiting = unsent?.conversationId === activeId ? unsent : null;
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const recorder = useRecorder(transcribe, setError);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -70,7 +73,7 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
 
   const latest = turns.at(-1);
   const latestId = latest?.id;
-  const busy = latest?.status === "transcribing" || latest?.status === "answering";
+  const busy = turns.some(({ status }) => status === "transcribing" || status === "answering");
 
   // A new question moves to the top, and its answer grows below it. Opening a conversation goes
   // straight to its last question, except after Google, when the page goes back to the letter.
@@ -115,6 +118,7 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
   }
 
   async function transcribe(audio: Blob) {
+    setUnsent(null);
     const place = append({ question: null, language: ui, status: "transcribing" });
     let failure: ErrorKey = "offline";
     try {
@@ -129,7 +133,8 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
       void answer(place, data.transcript, chooseLanguage(data.transcript, fromSpeechCode(data.languageCode)));
     } catch {
       conversations.update(place.conversationId, (conversation) => removeTurn(conversation, place.id));
-      setError(failure);
+      if (failure === "nothingHeard") setError(failure);
+      else setUnsent({ conversationId: place.conversationId, audio, failure });
     }
   }
 
@@ -152,7 +157,9 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
       });
       failure = "answerFailed";
       if (!res.ok) throw new Error(`answer ${res.status}`);
-      update(place, { status: "done", answer: await res.json() });
+      const reply: unknown = await res.json();
+      if (!isAnswer(reply)) throw new Error("unexpected answer"); // not done until there is something to show
+      update(place, { status: "done", answer: reply });
     } catch {
       update(place, { status: "failed", failure });
     }
@@ -265,7 +272,7 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
           {showExample && (
             <div className="mx-auto max-w-3xl">
               <p className="mt-6 inline-block rounded-full bg-blue-light px-4 py-1 text-base font-medium text-navy">{t.guide.example}</p>
-              <TurnView t={t} turn={{ ...SAMPLE[ui], id: "example", language: ui, status: "done", answer: { ...SAMPLE[ui].answer, covered: true } }} latest={false} animate={false} gmail={{ ...EXAMPLE_GMAIL, available: gmail.available }} onRetry={() => {}} onEdit={() => {}} onAddDetails={() => {}} />
+              <TurnView t={t} turn={{ ...SAMPLE[ui], id: "example", language: ui, status: "done", answer: { ...SAMPLE[ui].answer, covered: true } }} latest={false} busy={false} animate={false} gmail={{ ...EXAMPLE_GMAIL, available: gmail.available }} onRetry={() => {}} onEdit={() => {}} onAddDetails={() => {}} />
             </div>
           )}
           <div hidden={showExample} className="mx-auto max-w-3xl">
@@ -296,6 +303,7 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
                     t={t}
                     turn={turn}
                     latest={turn.id === latestId}
+                    busy={busy}
                     animate={turn.id === liveTurn}
                     gmail={gmailProps}
                     onRetry={() => {
@@ -322,12 +330,17 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
           recorder={recorder}
           onSpeak={() => {
             setError(null);
+            setUnsent(null);
             void recorder.start();
           }}
           answerLanguage={answerPreference}
           onAnswerLanguage={(language) => savePreferences({ answer: language })}
-          error={error}
-          onDismiss={() => setError(null)}
+          error={error ?? waiting?.failure ?? null}
+          onDismiss={() => {
+            setError(null);
+            if (waiting) setUnsent(null);
+          }}
+          onResend={waiting && !error ? () => void transcribe(waiting.audio) : null}
         />
       </div>
       {guiding && <Guide t={t} steps={steps} index={guideStep} onMove={setGuideStep} onEnd={endGuide} />}

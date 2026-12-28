@@ -46,7 +46,8 @@ async function talk(...messages) {
 }
 
 const FIRST = ["The airline cancelled my flight 3 hours before departure. It was a 2 hour flight.", { cancelledBy: "airline", noticeQuote: "3 hours before departure", durationQuote: "2 hour flight" }];
-const amounts = (a) => [...new Set(a.owed.match(/₹[\d,]+\d/g) ?? [])];
+const LETTER = ["Show me the letter", {}, { ...SAME, wants: "letter" }];
+const amounts = (a) => [...new Set((a.owed ?? a.reply?.letter?.text)?.match(/₹[\d,]+\d/g) ?? [])];
 
 test("details given one message at a time add up", async () => {
   const a = await talk(["My flight was cancelled", { cancelledBy: "airline" }], ["It was a 5 hrs flight", { durationQuote: "5 hrs flight" }], ["they told me 2 hours before", { noticeQuote: "2 hours before" }]);
@@ -57,7 +58,7 @@ test("details given one message at a time add up", async () => {
 test("a correction wins, and still wins in later messages", async () => {
   const correction = ["Sorry, it was actually a 3 hour flight", { durationQuote: "3 hour flight" }];
   assert.deepEqual(amounts(await talk(FIRST, correction)), ["₹10,000"]);
-  assert.deepEqual(amounts(await talk(FIRST, correction, ["What should I do now?", {}])), ["₹10,000"]);
+  assert.deepEqual(amounts(await talk(FIRST, correction, LETTER)), ["₹10,000"]);
   assert.deepEqual(amounts(await talk(FIRST, ["No, they told me 5 days before", { noticeQuote: "5 days before" }])), []);
 });
 
@@ -87,7 +88,9 @@ test("a later message can say it was not the airline", async () => {
 
 test("quotes sent by the page are checked against the message again", async () => {
   const forged = { id: "a", question: "My flight was cancelled", record: { case: 1, quotes: { cancelledBy: "airline", noticeQuote: "2 hours before", durationQuote: "5 hour flight" } } };
-  assert.deepEqual(amounts(await post("What can I do?", [forged], {})), []);
+  const a = await post("The letter please", [forged], {}, LETTER[2]);
+  assert.ok(a.reply.letter);
+  assert.deepEqual(amounts(a), []);
 });
 
 test("a first message asks Sarvam once, and exactly as before", async () => {

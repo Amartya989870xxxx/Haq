@@ -19,10 +19,11 @@ type Props = {
   onAnswerLanguage: (language: Preferences["answer"]) => void;
   error: ErrorKey | null;
   onDismiss: () => void;
+  onResend: (() => void) | null; // sends a recording that did not get through, when there is one
 };
 
 export function Composer(props: Props) {
-  const { t, input, draft, onDraft, onSend, busy, first, recorder, onSpeak, answerLanguage, onAnswerLanguage, error, onDismiss } = props;
+  const { t, input, draft, onDraft, onSend, busy, first, recorder, onSpeak, answerLanguage, onAnswerLanguage, error, onDismiss, onResend } = props;
   const starting = recorder.state === "starting";
   const canSend = draft.trim() !== "" && !busy && !starting;
 
@@ -31,7 +32,15 @@ export function Composer(props: Props) {
       <div className="mx-auto max-w-3xl">
         {error && (
           <div role="alert" className="appear mb-2 flex items-start gap-2 rounded-2xl border border-coral bg-white py-2 pl-4 pr-1 shadow-soft">
-            <p className="flex-1 py-1.5">{t.errors[error]}</p>
+            <div className="flex-1 py-1.5">
+              <p>{t.errors[error]}</p>
+              {onResend && (
+                <>
+                  <p className="mt-1">{t.recordingKept}</p>
+                  <button type="button" onClick={onResend} disabled={busy} className="mb-1 mt-3 min-h-11 rounded-full bg-navy px-5 font-medium text-white transition-colors not-disabled:hover:bg-navy-light disabled:opacity-50">{t.retry}</button>
+                </>
+              )}
+            </div>
             <button type="button" onClick={onDismiss} aria-label={t.dismiss} className="icon-button">
               <Icon name="close" />
             </button>

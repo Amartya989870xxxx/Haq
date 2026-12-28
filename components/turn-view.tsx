@@ -9,6 +9,7 @@ type Props = {
   t: Text;
   turn: Turn;
   latest: boolean;
+  busy: boolean; // another message is being answered, so trying this one again has to wait
   animate: boolean;
   gmail: Gmail;
   onRetry: () => void;
@@ -16,7 +17,7 @@ type Props = {
   onAddDetails: () => void; // Haq remembers the conversation, so only the new details are needed
 };
 
-export function TurnView({ t, turn, latest, animate, gmail, onRetry, onEdit, onAddDetails }: Props) {
+export function TurnView({ t, turn, latest, busy, animate, gmail, onRetry, onEdit, onAddDetails }: Props) {
   const settled = turn.status === "done" || turn.status === "failed";
   return (
     <section id={`turn-${turn.id}`} className="turn pb-10 pt-6">
@@ -42,7 +43,8 @@ export function TurnView({ t, turn, latest, animate, gmail, onRetry, onEdit, onA
             {turn.status === "failed" && (
               <div role="alert" className="appear rounded-2xl border border-coral bg-white p-5">
                 <p>{t.errors[turn.failure ?? "answerFailed"]}</p>
-                {latest && (
+                <p className="mt-1">{t.notRead}</p>
+                {!busy && (
                   <button type="button" onClick={onRetry} className="mt-3 min-h-11 rounded-full bg-navy px-5 font-medium text-white transition-colors hover:bg-navy-light">{t.retry}</button>
                 )}
               </div>

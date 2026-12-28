@@ -9,7 +9,21 @@ export type Quotes = Record<string, string | null>;
 export const HAPPENED = ["cancellation", "delay", "denied_boarding", "other", "not_said"] as const;
 export const WANTS = ["contact", "explanation", "letter", "next_step", "evidence", "nothing_specific"] as const;
 export const STATUSES = ["complained", "no_reply", "refused", "offered_flight", "offered_refund", "resolved", "not_said"] as const;
-export type Understanding = { happened: (typeof HAPPENED)[number]; wants: (typeof WANTS)[number]; status: (typeof STATUSES)[number]; statusQuote: string | null };
+export const REACHED = ["airline", "nodal", "appellate", "airsewa", "not_said"] as const; // who the person has already complained to
+export const TOPICS = ["amount", "rule", "process", "not_said"] as const; // what they want explained
+export type Understanding = {
+  happened: (typeof HAPPENED)[number];
+  wants: (typeof WANTS)[number];
+  status: (typeof STATUSES)[number];
+  statusQuote: string | null;
+  // Missing in records from before follow-up replies existed.
+  reached?: (typeof REACHED)[number];
+  reachedQuote?: string | null;
+  topic?: (typeof TOPICS)[number];
+};
+
+// What Haq asked the person in its reply. The next message is read as the answer to it.
+export const ASKS = ["airline", "complained"] as const;
 
 export type CaseRecord = {
   quotes: Quotes; // words the model pointed at. Checked against the message every time they are used.
@@ -17,6 +31,7 @@ export type CaseRecord = {
   asked?: true; // Haq asked which problem this message is about
   settles?: true; // this message is the answer to that question
   understanding?: Understanding;
+  asks?: (typeof ASKS)[number];
 };
 
 // One earlier message. `record` is null when Haq never managed to read it.
@@ -32,9 +47,12 @@ const isText = (value: unknown, max: number): value is string => typeof value ==
 
 function isUnderstanding(value: unknown): value is Understanding {
   return (
-    isObject(value) && only(value, ["happened", "wants", "status", "statusQuote"]) &&
+    isObject(value) && only(value, ["happened", "wants", "status", "statusQuote", "reached", "reachedQuote", "topic"]) &&
     HAPPENED.includes(value.happened as never) && WANTS.includes(value.wants as never) && STATUSES.includes(value.status as never) &&
-    (value.statusQuote === null || isText(value.statusQuote, MAX_LENGTH))
+    (value.statusQuote === null || isText(value.statusQuote, MAX_LENGTH)) &&
+    (value.reached === undefined || REACHED.includes(value.reached as never)) &&
+    (value.reachedQuote === undefined || value.reachedQuote === null || isText(value.reachedQuote, MAX_LENGTH)) &&
+    (value.topic === undefined || TOPICS.includes(value.topic as never))
   );
 }
 
@@ -43,9 +61,10 @@ export function isQuotes(value: unknown): value is Quotes {
 }
 
 export function isRecord(value: unknown): value is CaseRecord {
-  if (!isObject(value) || !only(value, ["quotes", "case", "asked", "settles", "understanding"]) || !isQuotes(value.quotes)) return false;
+  if (!isObject(value) || !only(value, ["quotes", "case", "asked", "settles", "understanding", "asks"]) || !isQuotes(value.quotes)) return false;
   if (value.case !== null && !(Number.isInteger(value.case) && (value.case as number) >= 1 && (value.case as number) <= MAX_CASES)) return false;
   if ([value.asked, value.settles].some((mark) => mark !== undefined && mark !== true)) return false;
+  if (value.asks !== undefined && (!ASKS.includes(value.asks as never) || value.case === null)) return false;
   return value.understanding === undefined || isUnderstanding(value.understanding);
 }
 

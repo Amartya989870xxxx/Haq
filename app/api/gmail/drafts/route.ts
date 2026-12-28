@@ -2,7 +2,7 @@
 import { gmailConfig } from "../../../../lib/gmail/config.ts";
 import { createDraft, GoogleError, refreshAccess } from "../../../../lib/gmail/google.ts";
 import { buildDraft, SUBJECTS } from "../../../../lib/gmail/message.ts";
-import { firstRecipient, OTHER_AIRLINE } from "../../../../lib/gmail/recipients.ts";
+import { OTHER_AIRLINE, recipientFor } from "../../../../lib/gmail/recipients.ts";
 import { clearCookie, isSameOrigin, loadSession, logFailure, reply } from "../../../../lib/gmail/session.ts";
 import { openStore } from "../../../../lib/gmail/store/index.ts";
 import { findAirline } from "../../../../lib/register/contacts.ts";
@@ -12,12 +12,13 @@ const MAX_LETTER = 6000;
 
 function parse(text: string) {
   try {
-    const { airline, language, complaint } = JSON.parse(text);
+    const { airline, language, complaint, stage = "first" } = JSON.parse(text);
     if (typeof complaint !== "string" || !complaint.trim() || complaint.length > MAX_LETTER) return null;
     if (typeof language !== "string" || !Object.hasOwn(SUBJECTS, language)) return null;
     if (typeof airline !== "string" || (airline !== OTHER_AIRLINE && !findAirline(airline))) return null;
-    // The page sends an airline, never an address. Only our verified list can fill in "To".
-    return { complaint, subject: SUBJECTS[language as keyof typeof SUBJECTS], to: firstRecipient(airline) };
+    if (stage !== "first" && stage !== "nodal" && stage !== "appellate") return null;
+    // The page sends an airline and a step, never an address. Only our verified list can fill in "To".
+    return { complaint, subject: SUBJECTS[language as keyof typeof SUBJECTS], to: recipientFor(airline, stage) };
   } catch {
     return null;
   }

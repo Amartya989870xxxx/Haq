@@ -7,15 +7,15 @@
 //   4. changes the person confirmed   -> Change
 // A different value never replaces an established fact by itself. Either the person says it is a
 // correction, or Haq asks.
-import { isEntry, MAX_ENTRIES, type Entry, type Quotes, type Understanding } from "./case-record.ts";
+import { isEntry, MAX_ENTRIES, type CaseRecord, type Entry, type Quotes, type Understanding } from "./case-record.ts";
 import { CANCEL, findQuotes, FLIGHT, isAirlineCancellation, MISSED, NEGATION, normalize, NOT_CANCELLED, readFacts, TRAIN, type Facts } from "./facts.ts";
-import { AIRLINES } from "./register/contacts.ts";
-import type { Reading } from "./understand.ts";
+import { readDetails, type DetailKey } from "./details.ts";
+import { STAGES, type Stage } from "./register/contacts.ts";
+import { reachedIn, type Reading } from "./understand.ts";
 
 type Value = string | boolean;
 export type Known = { value: Value; quote: string };
 export type FactKey = "cancelled" | "notice" | "cap" | "missedConnection" | "sameTicket" | "contactMissing" | "extraordinary";
-export type DetailKey = "airline" | "flightNumber" | "pnr" | "date";
 export const DETAILS = new Set<string>(["airline", "flightNumber", "pnr", "date"]);
 export type Change = { fact: FactKey | DetailKey; from: Known; to: Known; how: "corrected" | "confirmed" };
 export type Pending = { fact: FactKey; from: Known; to: Known };
@@ -29,9 +29,22 @@ export type Case = {
   unsure: { fact: DetailKey | FactKey; quotes: string[] }[]; // details said in two ways
   changes: Change[];
   pending: Pending[]; // two values, and the person has not said which is right
-  wants: Understanding["wants"];
   status: Understanding["status"];
+  // Where the complaint stands. It moves forward only on the person's own words.
+  complained: boolean | null; // null: they have not said
+  reported: boolean; // refused or left without a reply, but not known whether they had complained
+  outcome: "refused" | "no_reply" | null;
+  stage: Stage; // the step that is open to them now
+  resolved: boolean;
+  airline: string | null; // null when unknown, or when two were named
+  otherAirline: boolean; // they were asked, and it is not one Haq has contacts for
+  // The latest message.
+  now: Request;
+  open: CaseRecord["asks"] | null; // what Haq asked back
+  kept: Pending | null; // they just said no to a change
 };
+export type Request = Pick<Understanding, "wants" | "status"> & { topic: NonNullable<Understanding["topic"]> };
+const NOTHING: Request = { wants: "nothing_specific", status: "not_said", topic: "not_said" };
 
 // ---------- Checking what the page sends ----------
 
@@ -60,7 +73,7 @@ export function join(entries: Entry[], id: number): Entry[] {
 }
 
 export const caseIds = (entries: Entry[]) => [...new Set(entries.flatMap(({ record }) => record?.case ?? []))].sort((a, b) => a - b);
-export const knownCases = (entries: Entry[]) => caseIds(entries).slice(-8); // the model may pick any of these
+export const knownCases = (entries: Entry[]) => caseIds(entries).slice(-12); // the model may pick any of these
 export const nextCase = (entries: Entry[]) => (caseIds(entries).at(-1) ?? 0) + 1;
 export const activeCase = (entries: Entry[]) => entries.findLast(({ record }) => record?.case)?.record?.case ?? null;
 
@@ -88,7 +101,7 @@ export function readYesNo(question: string) {
 }
 
 // The problems Haq lists when it asks which one a message is about: newest first, then a new one.
-const LISTED = 4;
+const LISTED = 8; // one digit is enough to answer
 export const choices = (entries: Entry[]) => caseIds(entries).toReversed().slice(0, LISTED);
 
 // `fresh` is the number a new problem would get.
@@ -101,33 +114,6 @@ export function readChoice(question: string, entries: Entry[], fresh: number): n
 }
 
 // ---------- Reading one message ----------
-
-const MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec";
-const DATE = new RegExp(`\\b\\d{1,2}(?:st|nd|rd|th)? (?:${MONTHS})[a-z]*\\b(?: \\d{4})?|\\b(?:${MONTHS})[a-z]* \\d{1,2}(?:st|nd|rd|th)?\\b|\\b\\d{1,2}[/-]\\d{1,2}(?:[/-]\\d{2,4})?\\b|\\d{1,2} (?:जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|दिसंबर|জানুয়ারি|ফেব্রুয়ারি|মার্চ|এপ্রিল|মে|জুন|জুলাই|আগস্ট|সেপ্টেম্বর|অক্টোবর|নভেম্বর|ডিসেম্বর)`, "u");
-const NAMES: [RegExp, string][] = [
-  [/air india express|एयर इंडिया एक्सप्रेस|এয়ার ইন্ডিয়া এক্সপ্রেস/u, "air-india-express"],
-  [/air india|एयर इंडिया|এয়ার ইন্ডিয়া/u, "air-india"],
-  [/indigo|इंडिगो|इंडीगो|ইন্ডিগো/u, "indigo"],
-  [/akasa|अकासा|আকাসা/u, "akasa"],
-  [/spice ?jet|स्पाइसजेट|স্পাইসজেট/u, "spicejet"],
-  [/star air|स्टार एयर|স্টার এয়ার/u, "star-air"],
-  [/fly ?91|फ्लाई ?91|ফ্লাই ?91/u, "fly91"],
-];
-
-// Helps the model and later letters. Never used to decide a right, so a wrong guess is harmless.
-function readDetails(question: string): Partial<Record<DetailKey, Known>> {
-  const text = normalize(question);
-  const airline = NAMES.map(([pattern, id]) => ({ id, found: text.match(pattern)?.[0] })).find(({ found }) => found);
-  const flight = text.match(/\b(6e|ai|ix|qp|sg|s5|ic) ?-?(\d{2,4})\b/);
-  const pnr = text.match(/\bpnr\b[^a-z0-9]{0,3}(?:(?:is|no|number)\b[^a-z0-9]{0,3})*((?=[a-z]*\d|[a-z]{6}\b)[a-z0-9]{6})\b/);
-  const date = text.match(DATE);
-  return {
-    ...(airline && { airline: { value: airline.id, quote: AIRLINES.find(({ id }) => id === airline.id)!.name } }),
-    ...(flight && { flightNumber: { value: (flight[1] + flight[2]).toUpperCase(), quote: flight[0].toUpperCase() } }),
-    ...(pnr && { pnr: { value: pnr[1].toUpperCase(), quote: pnr[1].toUpperCase() } }),
-    ...(date && { date: { value: date[0], quote: date[0] } }),
-  };
-}
 
 const shorten = (text: string, most = 90) => {
   const words = text.replace(/\s+/g, " ").trim();
@@ -165,23 +151,41 @@ const digits = (text: string) => normalize(text).match(/\d+/g)?.join() ?? "";
 
 // ---------- Rebuilding a problem ----------
 
+const SAYS_YES = /^(yes|yeah|yep|haan|haa|ha|ji|hyan)\b|^(हाँ|हां|जी|হ্যাঁ|হ্যা|জি)(?=[\s,।.!]|$)/u;
+const STEPS = ["not_said", "airline", "nodal", "appellate", "airsewa"]; // the step each one is
+
 export function buildCase(all: Entry[], id: number): Case {
   const entries = all.filter(({ record }) => record?.case === id);
-  const built: Case = { id, entries, opening: entries[0]?.question ?? "", facts: {}, details: {}, unsure: [], changes: [], pending: [], wants: "nothing_specific", status: "not_said" };
+  const built: Case = { id, entries, opening: entries[0]?.question ?? "", facts: {}, details: {}, unsure: [], changes: [], pending: [], status: "not_said", complained: null, reported: false, outcome: null, stage: "first", resolved: false, airline: null, otherAirline: false, now: NOTHING, open: null, kept: null };
   const { facts, details, changes } = built;
+  let tried = 0; // the furthest step they have written to: 1 is the airline itself, 4 is AirSewa
+  let failed = 0; // the furthest step that did not solve it
 
   for (const entry of entries) {
     const text = normalize(entry.question);
     const corrects = CORRECTS.test(text);
 
-    // A plain yes or no answers the question Haq asked last.
-    const reply = built.pending.length && !entry.record?.settles ? readYesNo(entry.question) : null;
-    if (reply) {
-      const { fact, from, to } = built.pending.shift()!;
+    const asked = built.open;
+    const before = built.now;
+    built.open = entry.record?.asks ?? null;
+    built.kept = null;
+    // Picking a problem from Haq's list says nothing by itself.
+    if (entry.record?.settles) continue;
+
+    // A plain yes or no answers the question Haq asked last. What they wanted before it still stands.
+    const reply = built.pending.length || asked === "complained" ? readYesNo(entry.question) : null;
+    if (reply && built.pending.length) {
+      const change = built.pending.shift()!;
       if (reply === "yes") {
-        facts[fact] = to;
-        changes.push({ fact, from, to, how: "confirmed" });
-      }
+        facts[change.fact] = change.to;
+        changes.push({ ...change, how: "confirmed" });
+      } else built.kept = change;
+      continue;
+    }
+    if (reply) {
+      built.complained = reply === "yes";
+      built.reported = false;
+      if (reply === "yes") tried = failed = Math.max(failed, 1);
       continue;
     }
 
@@ -211,11 +215,13 @@ export function buildCase(all: Entry[], id: number): Case {
       }
     }
 
-    for (const [key, to] of Object.entries(readDetails(entry.question))) {
+    const said = readDetails(entry.question);
+    if (asked === "airline" && said.airline) built.unsure = built.unsure.filter(({ fact }) => fact !== "airline");
+    for (const [key, to] of Object.entries(said)) {
       const fact = key as DetailKey;
       const from = details[fact];
       if (!from) details[fact] = to;
-      else if (from.value !== to.value && corrects) {
+      else if (from.value !== to.value && (corrects || (fact === "airline" && asked === "airline"))) {
         details[fact] = to;
         changes.push({ fact, from, to, how: "corrected" });
         built.unsure = built.unsure.filter((item) => item.fact !== fact);
@@ -223,12 +229,37 @@ export function buildCase(all: Entry[], id: number): Case {
     }
 
     const understanding = entry.record?.understanding;
-    if (understanding) {
-      if (understanding.wants !== "nothing_specific") built.wants = understanding.wants;
-      // Counts only when the person's own words in this message say so.
-      if (understanding.status !== "not_said" && findQuotes(text, understanding.statusQuote).length) built.status = understanding.status;
+    const now = { wants: understanding?.wants ?? "nothing_specific", topic: understanding?.topic ?? "not_said", status: NOTHING.status } as Request;
+    // Counts only when the person's own words in this message say so.
+    if (understanding && findQuotes(text, understanding.statusQuote).length) now.status = understanding.status;
+    const reached = STEPS.indexOf(reachedIn(entry.question, understanding));
+
+    if (now.status !== "not_said") {
+      built.status = now.status;
+      built.resolved = now.status === "resolved";
     }
+    if (reached > 0 || now.status === "complained") {
+      built.complained = true;
+      tried = Math.max(tried, reached, 1);
+    }
+    if (now.status === "refused" || now.status === "no_reply") {
+      built.outcome = now.status;
+      if (built.complained) failed = Math.max(failed, reached > 0 ? reached : tried);
+      else built.reported = true;
+    } else if (built.complained && built.reported && asked === "complained" && SAYS_YES.test(text)) {
+      failed = Math.max(failed, 1); // "Yes, I emailed them": the refusal came after it
+    }
+    if (built.complained) built.reported = false;
+
+    const isEmpty = now.wants === "nothing_specific" && now.status === "not_said";
+    if (said.airline) built.otherAirline = false;
+    else if (asked === "airline" && isEmpty && !Object.values(entry.record?.quotes ?? {}).some(Boolean)) built.otherAirline = true;
+    // An answer to Haq's own question goes back to what they had asked for.
+    built.now = asked && (isEmpty || (asked === "complained" && built.complained && now.wants === "nothing_specific")) ? before : now;
   }
+  built.stage = STAGES[Math.min(Math.max(failed, tried - 1), STAGES.length - 1)];
+  const airline = built.unsure.some(({ fact }) => fact === "airline") ? null : details.airline?.value;
+  built.airline = typeof airline === "string" ? airline : null;
   return built;
 }
 
@@ -257,6 +288,19 @@ export function isOtherTransport(question: string) {
   return TRAIN.test(text) && CANCEL.test(text) && !FLIGHT.test(text);
 }
 
+// Going back to another problem needs a word that belongs to that one alone, such as "landlord"
+// or the airline. "What about the other one?" fits any of them, so Haq asks.
+const wordsOf = (text: string) => normalize(text).match(/[\p{L}\p{M}\p{N}]{3,}/gu) ?? [];
+function namesCase(question: string, id: number, entries: Entry[]) {
+  const about = (one: number) => {
+    const { opening, details } = buildCase(entries, one);
+    return wordsOf([opening, ...Object.values(details).map(({ quote }) => quote)].join(" "));
+  };
+  const others = new Set(caseIds(entries).filter((one) => one !== id).flatMap(about));
+  const own = new Set(about(id).filter((word) => !others.has(word)));
+  return wordsOf(question).some((word) => own.has(word));
+}
+
 // The model's label is only accepted when the rest of its reading, and the message, agree with it.
 // null means Haq has to ask.
 export function placeMessage(question: string, quotes: Quotes, { label, understanding: { happened } }: Reading, entries: Entry[], fresh: number): number | null {
@@ -264,10 +308,14 @@ export function placeMessage(question: string, quotes: Quotes, { label, understa
   const cancelled = isAirlineCancellation(question, quotes);
   if (label === "unclear") return null;
   if (label === "new") return cancelled || happened !== "not_said" ? fresh : null;
+  if (label !== activeCase(entries) && !namesCase(question, label, entries)) return null;
   const target = buildCase(entries, label);
   if (isCovered(target)) return happened === "not_said" || happened === "cancellation" ? label : null;
   // The first mention of a cancelled flight does not belong in a problem about something else.
   if (cancelled && !FLIGHT.test(normalize(target.entries.map((entry) => entry.question).join(" ")))) return fresh;
+  // The model says it is this problem and also that it describes one not listed. Only the
+  // person's own words for this problem settle that.
+  if (happened !== "not_said" && !namesCase(question, label, entries)) return null;
   return label;
 }
 
@@ -287,6 +335,7 @@ export function describe(entries: Entry[]) {
       known.length ? `Already known: ${[...new Set(known)].join("; ")}` : "",
       it.unsure.length || it.pending.length ? `Said in two ways: ${[...it.unsure.map(({ quotes }) => quotes), ...it.pending.map(({ from, to }) => [from.quote, to.quote])].map((pair) => pair.map((quote) => say(quote, 60)).join(" or ")).join("; ")}` : "",
       it.status !== "not_said" ? `Status: ${it.status}` : "",
+      it.open === "airline" ? "The assistant has just asked which airline it was." : it.open === "complained" ? "The assistant has just asked whether they had already complained to the airline." : "",
       isCovered(it) ? "The assistant explained the rule, gave steps and wrote a complaint letter." : "The assistant could not answer it.",
     ].filter(Boolean).join("\n");
   });
@@ -294,5 +343,16 @@ export function describe(entries: Entry[]) {
   const recent = [...unplaced, ...entries.slice(-RECENT)].map(({ question, record }) => `[${record?.case ? `problem ${record.case}` : record && !record.asked ? "small talk" : "not answered"}] ${say(question, 300)}`);
   return `${problems.join("\n\n")}\n\nLatest messages, oldest first:\n${recent.join("\n")}`;
 }
+
+// The request behind a message that Haq had to ask about belongs to that message, not to the "1"
+// that answered it, so both are read together.
+export const withoutLatest = (entries: Entry[]) => {
+  let end = entries.length - 1;
+  if (entries[end]?.record?.settles) while (end > 0) {
+    end--;
+    if (Object.keys(entries[end].record?.quotes ?? {}).length) break;
+  }
+  return entries.slice(0, Math.max(0, end));
+};
 
 export const nameOf = (entries: Entry[], id: number) => shorten(buildCase(entries, id).opening, 60);

@@ -1,12 +1,14 @@
 "use client";
 
-import { countWords, firstWords, sourceLink, splitOwed } from "@/lib/answer-parts";
+import { countWords, firstWords, splitOwed } from "@/lib/answer-parts";
 import type { CaseRecord, Quotes } from "@/lib/case-record";
+import type { Reply } from "@/lib/reply";
 import type { Language, Text } from "@/lib/i18n";
 import { useReveal } from "@/lib/use-reveal";
-import { CopyButton } from "./copy-button";
-import { GmailButton, type Gmail } from "./gmail-button";
-import { Icon } from "./icons";
+import type { Gmail } from "./gmail-button";
+import { LetterBody } from "./letter";
+import { ReplyCard } from "./reply-card";
+import { SourceNote } from "./source-note";
 
 // An earlier message that could not be read when it was sent, and has been read since.
 type Recovered = { id: string; record: CaseRecord };
@@ -16,6 +18,7 @@ export type Answer =
       covered: false;
       waiting?: boolean; // there is a rule, but nobody has signed it off
       message?: string; // Haq asks something back, or answers a thank you
+      reply?: Reply; // a short answer to a follow-up
       record?: CaseRecord;
       recovered?: Recovered;
     }
@@ -47,6 +50,7 @@ type Props = {
 export function AnswerView(props: Props) {
   const { t, answer, language } = props;
   if (answer.covered) return <CoveredAnswer {...props} answer={answer} />;
+  if (answer.reply) return <ReplyCard {...props} reply={answer.reply} />;
   if (answer.message) return <section className="appear rounded-2xl border border-line bg-cream p-5"><p lang={language}>{answer.message}</p></section>;
   return (
     <section className="appear rounded-2xl border border-line bg-cream p-5">
@@ -79,7 +83,6 @@ function CoveredAnswer({ t, answer, language, animate, onAddDetails, gmail, turn
   const done = shown >= total;
   const firstStep = texts.length - answer.steps.length;
   const fade = (visible: boolean) => `transition-opacity duration-300 ${visible ? "" : "opacity-0"}`;
-  const link = sourceLink(answer.source);
 
   return (
     <article className="space-y-8">
@@ -116,35 +119,11 @@ function CoveredAnswer({ t, answer, language, animate, onAddDetails, gmail, turn
       </section>
 
       <section data-guide="letter" inert={!done} className={`surface overflow-hidden ${fade(done)}`}>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-3">
-          <h3 className="flex items-center gap-2.5 text-xl font-semibold text-navy">
-            <Icon name="document" />
-            {t.complaint}
-          </h3>
-          <CopyButton t={t} text={answer.complaint} />
-        </div>
-        <div className="px-5 py-6 sm:px-10 sm:py-8">
-          <p lang={language} className="whitespace-pre-wrap break-words">
-            {answer.complaint.split(/(\[[^\]]+\])/).map((part, i) =>
-              i % 2 ? <mark key={i} className="rounded bg-highlight px-1 text-charcoal">{part}</mark> : part,
-            )}
-          </p>
-        </div>
-        <p className="border-t border-line px-5 py-3 text-base text-slate sm:px-10">{t.fillIn}</p>
-        {gmail.available && <GmailButton t={t} gmail={gmail} turnId={turnId} language={language} complaint={answer.complaint} />}
+        <LetterBody t={t} title={t.complaint} text={answer.complaint} language={language} gmail={gmail} turnId={turnId} />
       </section>
 
       <footer data-guide="source" inert={!done} className={`border-l-4 border-blue pl-4 delay-150 ${fade(done)}`}>
-        <div className="flex flex-wrap items-baseline gap-x-3">
-          <h3 className="font-semibold text-navy">{t.source}</h3>
-          {!answer.reviewed && <p className="text-base font-medium text-charcoal">{t.unreviewed}</p>}
-        </div>
-        <p lang="en" className="text-base text-slate">{answer.source}</p>
-        {link && (
-          <a href={link} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-medium text-cobalt underline underline-offset-4 hover:text-navy">
-            {t.openSource}
-          </a>
-        )}
+        <SourceNote t={t} source={answer.source} reviewed={answer.reviewed} />
       </footer>
     </article>
   );

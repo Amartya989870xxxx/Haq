@@ -64,6 +64,24 @@ export const en = {
     "My flight was cancelled because of fog.",
   ],
 
+  notRead: "Your message is saved, but it is not part of your case yet.",
+  recordingKept: "Your recording is still here until you close this page.",
+  reply: {
+    contact: {
+      first: (airline: string) => `${airline}: customer care`,
+      nodal: (airline: string) => `${airline}: Nodal Officer`,
+      appellate: (airline: string) => `${airline}: Appellate Authority`,
+    },
+    letter: { first: "Complaint letter", nodal: "Letter to the Nodal Officer", appellate: "Letter to the Appellate Authority", airsewa: "Text for AirSewa" },
+    email: "Email",
+    phone: "Phone",
+    generalPhone: "Phone (general customer care)",
+    whatsapp: "WhatsApp",
+    website: "Website",
+    noPhone: "Haq has no confirmed phone number for this step.",
+    checked: (date: string) => `Checked on ${date}.`,
+  },
+
   gmail: {
     title: "Save it in your Gmail",
     airline: "Which airline cancelled your flight?",

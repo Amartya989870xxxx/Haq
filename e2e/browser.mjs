@@ -11,7 +11,7 @@ export const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 export async function open({ width, height = 740, reducedMotion = false }) {
   const profile = mkdtempSync(join(tmpdir(), "haq-chrome-"));
-  const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+  const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
   const port = await new Promise((done, fail) => {
     let text = "";
     chrome.stderr.on("data", (part) => {

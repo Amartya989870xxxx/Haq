@@ -1,6 +1,9 @@
 import type { Answer } from "../components/answer-view";
 import { isQuotes, isRecord, MAX_ENTRIES, MAX_LENGTH, type CaseRecord, type Entry } from "./case-record.ts";
+import { readDetails } from "./details.ts";
 import type { Language } from "./i18n";
+import { STAGES } from "./register/contacts.ts";
+import type { Reply } from "./reply.ts";
 
 // One message from the person, with Haq's reply to it.
 export type Turn = {
@@ -99,8 +102,8 @@ export function takenCases(conversation: Conversation, turnId: string) {
   return Math.max(0, ...earlierEntries(conversation.turns).map(({ id, record }) => (later.has(id) ? (record?.case ?? 0) : 0)));
 }
 
-// A long conversation is sent in part. What opened each problem, where each fact was first and
-// last mentioned, and every reply to a question from Haq come before ordinary messages, so the
+// A long conversation is sent in part. What opened each problem, where each fact, booking detail
+// and complaint step was first and last mentioned, and every reply to a question from Haq come before ordinary messages, so the
 // original grievance and its corrections never drop out.
 export function previousMessages(conversation: Conversation, turnId: string): Entry[] {
   const at = conversation.turns.findIndex((turn) => turn.id === turnId);
@@ -110,10 +113,16 @@ export function previousMessages(conversation: Conversation, turnId: string): En
   const first = new Map<string, number>();
   const last = new Map<string, number>();
   const replies: number[] = [];
-  entries.forEach(({ record }, i) => {
+  entries.forEach(({ question, record }, i) => {
     if (!record && i === 0) replies.push(i); // perhaps the grievance itself
     if (!record?.case) return;
-    const said = Object.keys(record.quotes).filter((key) => record.quotes[key]);
+    const { status = "not_said", reached = "not_said" } = record.understanding ?? {};
+    const said = [
+      ...Object.keys(record.quotes).filter((key) => record.quotes[key]),
+      ...Object.keys(readDetails(question)),
+      ...[status, reached].filter((word) => word !== "not_said"),
+    ];
+    if (record.asks) replies.push(i, i + 1);
     if (record.settles) for (let at = i; at === i || entries[at]?.record?.asked; at--) replies.push(at);
     else if (!Object.keys(record.quotes).length) replies.push(i); // a plain yes or no
     for (const key of ["", ...said].map((name) => `${record.case} ${name}`)) {
@@ -122,7 +131,8 @@ export function previousMessages(conversation: Conversation, turnId: string): En
     }
   });
   const needed = new Set([...replies, ...first.values(), ...last.values()]);
-  const importance = entries.map((_, i) => (needed.has(i) ? 2 : i >= entries.length - RECENT ? 1 : 0));
+  const opened = new Set([...first].filter(([key]) => key.endsWith(" ")).map(([, i]) => i));
+  const importance = entries.map((_, i) => (opened.has(i) ? 3 : needed.has(i) ? 2 : i >= entries.length - RECENT ? 1 : 0));
   const kept = new Set(entries.map((_, i) => i).sort((a, b) => importance[b] - importance[a] || b - a).slice(0, MAX_ENTRIES));
   // Cut between a question from Haq and its answer, the answer means nothing.
   return entries.filter(({ record }, i) => kept.has(i) && !(record?.settles && !kept.has(i - 1)));
@@ -143,10 +153,26 @@ function isTurn(value: unknown): value is Turn {
   if (turn.status === "transcribing") return turn.question === null;
   if (typeof turn.question !== "string") return false;
   if (turn.status !== "done") return turn.status === "answering" || turn.status === "failed";
-  const answer = turn.answer;
+  return isAnswer(turn.answer);
+}
+
+const isTexts = (value: unknown) => Array.isArray(value) && value.every((text) => typeof text === "string");
+const isStage = (value: unknown) => STAGES.includes(value as never);
+const isAirline = (value: unknown) => value === null || typeof value === "string";
+
+function isReply(value: unknown) {
+  const reply = value as Reply | null;
+  if (!reply || !isTexts(reply.text) || (reply.steps !== undefined && !isTexts(reply.steps))) return false;
+  if (reply.source !== undefined && typeof reply.source !== "string") return false;
+  if (reply.contact !== undefined && !(isStage(reply.contact?.stage) && isAirline(reply.contact.airline))) return false;
+  return reply.letter === undefined || (typeof reply.letter?.text === "string" && isStage(reply.letter.stage) && isAirline(reply.letter.airline));
+}
+
+export function isAnswer(value: unknown): value is Answer {
+  const answer = value as Answer | null | undefined;
   if (answer?.record !== undefined && !isRecord(answer.record)) return false;
   if (answer?.recovered !== undefined && !(typeof answer.recovered?.id === "string" && isRecord(answer.recovered.record))) return false;
-  if (answer?.covered !== true) return answer?.covered === false && (answer.message === undefined || typeof answer.message === "string");
+  if (answer?.covered !== true) return answer?.covered === false && (answer.message === undefined || typeof answer.message === "string") && (answer.reply === undefined || isReply(answer.reply));
   if (!answer.record && !(isQuotes(answer.quotes) && typeof answer.follows === "boolean")) return false;
   return [answer.owed, answer.complaint, answer.source, ...(Array.isArray(answer.steps) ? answer.steps : [null])].every((text) => typeof text === "string");
 }

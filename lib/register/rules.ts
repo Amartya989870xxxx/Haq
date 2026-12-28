@@ -39,7 +39,7 @@ export const FLIGHT_CANCELLATION = {
     "Airport facilities, delays, denied boarding and downgrades (3.2, 3.4, 3.5)",
     "The date of the flight: Revision 4 is used for every flight",
   ],
-  tests: ["app/api/answer/route.test.mjs", "app/api/answer/follow-up.test.mjs", "lib/register/register.test.mjs"],
+  tests: ["app/api/answer/route.test.mjs", "app/api/answer/follow-up.test.mjs", "app/api/answer/reply.test.mjs", "lib/register/register.test.mjs"],
   interpretationImplemented: { on: "2026-12-28" },
   legalReview: null,
   productionApproval: null,

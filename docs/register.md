@@ -27,7 +27,7 @@
 
 ## Signing a rule
 
-1. The reviewer reads the official document, the rule in `rules.ts`, and the wording in `app/api/answer/route.ts` in all three languages.
+1. The reviewer reads the official document, the rule in `rules.ts`, and the wording in `lib/answer.ts` and `lib/reply.ts` in all three languages.
 2. Fill in `legalReview` with their name, role, date and the rule's `version`. Only a person can review. An AI cannot.
 3. Whoever owns the release fills in `productionApproval` in the same way.
 4. Update the test that says the rule is still waiting.
@@ -36,4 +36,6 @@
 
 ## Contacts
 
-`first` is where a new complaint goes. Nodal officers and appellate authorities go in `later`, and must never be offered as a first step. When the first step is a website or chat, Haq gives no email address. Re-read each airline's page regularly and update `checked`.
+`first` is where a new complaint goes. Nodal officers and appellate authorities go in `later`, and must never be offered as a first step. When the first step is a website or chat, Haq gives no email address. `phone` is only for the first step, and a number listed beside an officer goes in `later.phones`.
+
+Haq opens a later step only after the person says they complained to the one before it. Replies carry the airline and the step, never the contact itself, and the page looks it up here. Re-read each airline's page regularly and update `checked`.

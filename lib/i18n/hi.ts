@@ -67,6 +67,25 @@ export const hi: Text = {
     "कोहरे की वजह से मेरी फ्लाइट रद्द हो गई।",
   ],
 
+  // REVIEW: down to the end of `reply`, not checked by a fluent reader. See docs/translation-review.md.
+  notRead: "आपका मैसेज सुरक्षित है, पर अभी आपके मामले में नहीं जुड़ा है।",
+  recordingKept: "यह पेज बंद करने तक आपकी रिकॉर्डिंग यहीं है।",
+  reply: {
+    contact: {
+      first: (airline) => `${airline}: कस्टमर केयर`,
+      nodal: (airline) => `${airline}: नोडल ऑफिसर`,
+      appellate: (airline) => `${airline}: अपीलेट अथॉरिटी`,
+    },
+    letter: { first: "शिकायत का पत्र", nodal: "नोडल ऑफिसर के नाम पत्र", appellate: "अपीलेट अथॉरिटी के नाम पत्र", airsewa: "AirSewa के लिए मज़मून" },
+    email: "ईमेल",
+    phone: "फोन",
+    generalPhone: "फोन (सामान्य कस्टमर केयर)",
+    whatsapp: "WhatsApp",
+    website: "वेबसाइट",
+    noPhone: "इस कदम का पक्का फोन नंबर हक़ के पास नहीं है।",
+    checked: (date) => `${date} को जाँचा गया।`,
+  },
+
   gmail: {
     title: "इसे अपने Gmail में रखें",
     airline: "किस एयरलाइन ने फ्लाइट रद्द की?",

@@ -22,7 +22,7 @@ export type Rule = {
 
 export const FLIGHT_CANCELLATION = {
   source: "dgca-car-3-m-iv-r4",
-  version: 2,
+  version: 3,
   paragraphs: { choice: "3.3.1", late: "3.3.2", noContact: "3.3.3", extraordinary: "3.3.4", foreign: "3.6.1" },
   conditions: [
     "A flight within, to or from India, by an Indian or foreign airline (1.1, 1.2)",
@@ -38,6 +38,7 @@ export const FLIGHT_CANCELLATION = {
   notCovered: [
     "Flights that neither start nor end in India (1.1, 1.2)",
     "The amount a foreign airline pays: its home country's rules or these amounts (3.6.1). Haq names none",
+    "The amount for an airline Haq cannot tell to be Indian or foreign. Haq asks, and names none until the person says it is Indian",
     "What else is due after the passenger accepts an alternate flight. The rule says \"either\" (3.3.2), so Haq claims nothing more",
     "Airport facilities, delays, denied boarding and downgrades (3.2, 3.4, 3.5)",
     "Flights before 15 February 2023. An earlier revision applied, and Haq does not hold it",

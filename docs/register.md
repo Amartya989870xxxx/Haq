@@ -45,14 +45,26 @@ Before saying what is owed, Haq checks these in order (`stopFor` in `lib/reply.t
 | The dates are inside one version of the rule | Effective date | Asks for the dates (`ruleFor`) |
 | The person has not accepted another flight | 3.3.2, "either" | Explains |
 
-A foreign airline gets the rule but no amount, because 3.6.1 allows its home country's rules or these amounts. If no route or date was given, the answer states them as a condition.
+**Where the airline is from** (`originOf` in `lib/details.ts`) has three states. An airline missing from the lists is unknown, never foreign.
 
-**For the legal reviewer to decide.** These are Haq's readings, not the DGCA's words:
+| State | When | What Haq says |
+|---|---|---|
+| Indian | In a list of Indian airlines | The amounts in 3.3.2 |
+| Foreign | In the list of foreign airlines | The rule, without an amount: 3.6.1 allows its home country's rules or these amounts |
+| Unknown | In neither list, or a name both kinds have used (AirAsia) | The rule, without an amount. Says it cannot verify the airline and asks whether it is Indian |
 
-1. After accepting an alternate flight, nothing more is claimed.
-2. When the cancellation and the flight fall on different sides of a rule change, Haq does not choose.
-3. A flight that neither starts nor ends in India is outside the rule, even with an Indian airline.
-4. Foreign airlines are held to 3.3.1 to 3.3.4, with only the amount left open.
+For an unknown airline, only the person's answer changes the state. After "yes", Haq gives the amount and says that it rests on their word. After "no", it treats the airline as foreign, on their word. After "I don't know", it stays unknown.
+
+If no route or date was given, the answer states them as a condition.
+
+**Awaiting human legal review.** These are Haq's readings, not the DGCA's words. Nobody qualified has confirmed any of them:
+
+1. After accepting an alternate flight, nothing more is claimed. *Awaiting human legal review.*
+2. When the cancellation and the flight fall on different sides of a rule change, Haq does not choose. *Awaiting human legal review.*
+3. A flight that neither starts nor ends in India is outside the rule, even with an Indian airline. *Awaiting human legal review.*
+4. Foreign airlines are held to 3.3.1 to 3.3.4, with only the amount left open. *Awaiting human legal review.*
+
+The reviewer should also check whether a person's own word is enough to treat an unlisted airline as Indian and name an amount. *Awaiting human legal review.*
 
 ## Versions and dates
 

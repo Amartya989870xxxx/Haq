@@ -1,7 +1,7 @@
 // The reply to a message about a problem Haq has already explained. The latest message decides
 // what comes back. Code picks every sentence from fixed wording. The model only labels what the
 // person wants, and never writes a contact, an amount or a step.
-import { buildAnswer, CAPS, fillIn, SOURCE, WORDS, type Lang } from "./answer.ts";
+import { aboutAirline, buildAnswer, CAPS, fillIn, SOURCE, WORDS, type Lang } from "./answer.ts";
 import { DETAILS, eventSpan, factsOf, isCovered, openQuestion, type Case } from "./case.ts";
 import type { CaseRecord } from "./case-record.ts";
 import { indiaToday, isOneDay, longDate } from "./dates.ts";
@@ -184,8 +184,9 @@ type Result = { body: Record<string, unknown>; asks?: CaseRecord["asks"] };
 function stopFor(it: Case, on: string): { is: "outside" | "askIndia" | "askAirline" | "accepted" } | { is: "older" | "askWhen"; starts: string } | { is: "waiting" } | null {
   const india = it.facts.india?.value;
   if (india === false) return { is: "outside" };
-  // One end of the route is a place Haq does not know to be in India, or the airline is foreign.
-  if (india === undefined && (it.places.from || it.places.to || it.foreign)) return { is: "askIndia" };
+  // One end of the route is a place Haq does not know to be in India, or the airline is
+  // not known to be Indian.
+  if (india === undefined && (it.places.from || it.places.to || (it.carrier && it.carrier.origin !== "indian"))) return { is: "askIndia" };
   const choice: Choice = ruleFor(eventSpan(it), on);
   if ("starts" in choice) return { is: choice.is === "none" ? "older" : "askWhen", starts: choice.starts };
   if (choice.version.rule !== RULE) return { is: "waiting" }; // a version Haq has no wording for
@@ -214,19 +215,22 @@ export function compose(before: Case, it: Case, lang: Lang, on = indiaToday()): 
   const booking = (key: "flightNumber" | "pnr") => (it.unsure.some(({ fact }) => fact === key) ? undefined : (it.details[key]?.value as string | undefined));
   // Only a single day goes in a letter, in the person's own words. "Last week" stays blank.
   const date = isOneDay(it.facts.flightDate?.value) ? it.facts.flightDate!.quote : undefined;
-  const details = { flightNumber: booking("flightNumber"), pnr: booking("pnr"), date, airline: it.foreign ?? undefined };
+  const details = { flightNumber: booking("flightNumber"), pnr: booking("pnr"), date, carrier: it.carrier };
   const facts = factsOf(it);
   // What was not said is stated as a condition: Haq does not take the place or the date for granted.
   const certain = it.facts.india?.value === true && ruleFor(eventSpan(it), on).is === "covers";
-  const { answer, requests, paragraphs, missing } = buildAnswer(facts, lang, details, certain ? undefined : a.scope(longDate(RULE_STARTS, lang)));
+  const { answer, requests, paragraphs, missing, unknown: unknownAirline } = buildAnswer(facts, lang, details, certain ? undefined : a.scope(longDate(RULE_STARTS, lang)));
 
   // Said out loud, so an established fact never changes without the person seeing it.
   const changes = it.changes.slice(before.changes.length).filter(({ fact }) => !DETAILS.has(fact)).map(({ from, to }) => a.changed(from.quote, to.quote));
   const isNew = JSON.stringify(factsOf(before)) !== JSON.stringify(facts);
-  const lead = changes.length ? changes : it.kept ? [t.kept(it.kept.from.quote)] : isNew && isCovered(before) ? [t.added] : [];
+  // Whose word it rests on is said with the first reply that uses it, whatever that reply is.
+  const told = it.carrier?.said && it.carrier.said !== before.carrier?.said ? aboutAirline(it.carrier, lang) : null;
+  const lead = changes.length ? changes : told ? told : it.kept ? [t.kept(it.kept.from.quote)] : isNew && isCovered(before) ? [t.added] : [];
   const reply = (parts: Reply, asks?: CaseRecord["asks"]): Result => {
     const askDate = !!parts.letter && !date && !asks; // a letter without its date is not ready
-    return { body: { covered: false, reply: { ...parts, text: [...lead, ...parts.text, ...(askDate ? [a.askDate] : [])] } }, asks: askDate ? "date" : asks };
+    const askOrigin = !!parts.letter && !askDate && !asks && unknownAirline;
+    return { body: { covered: false, reply: { ...parts, text: [...lead, ...parts.text, ...(askDate ? [a.askDate] : askOrigin ? [a.askOrigin(askOrigin)] : [])] } }, asks: askDate ? "date" : askOrigin ? "origin" : asks };
   };
 
   // Where to complain and what to keep say nothing about what is owed, so those are always answered.
@@ -246,8 +250,10 @@ export function compose(before: Case, it: Case, lang: Lang, on = indiaToday()): 
   const isReply = wants === "contact" || wants === "letter" || wants === "evidence";
   const isFirst = !isCovered(before) || stopFor(before, on) !== null;
   if ((isFirst && !stop) || (isNew && !isReply)) {
-    return { body: { ...answer, owed: [...changes, answer.owed].join(" ") }, asks: date ? undefined : "date" };
+    return { body: { ...answer, owed: [...changes, answer.owed].join(" ") }, asks: unknownAirline ? "origin" : date ? undefined : "date" };
   }
+  // They do not know either, so it stays open and no amount is named.
+  if (it.carrier?.said === "unknown" && before.carrier?.said !== "unknown") return reply({ text: [], source: answer.source, reviewed: statusOf(RULE).legalReviewCompleted });
 
   const airline = it.airline === null ? null : findAirline(it.airline);
   const name = airline?.name ?? t.theAirline;
@@ -307,7 +313,7 @@ export function compose(before: Case, it: Case, lang: Lang, on = indiaToday()): 
     const steps = [t.proofTicket, t.proofNotice, ...(facts.missedConnection ? [t.proofConnection] : []), ...(facts.contactMissing ? [t.proofContact] : []), ...(facts.extraordinary ? [t.proofCause] : []), t.proofComplaint];
     return reply({ text: [t.evidence], steps });
   }
-  if (wants === "explanation") return topic === "process" ? reply({ text: [t.order], steps: t.orderSteps }) : reply({ text: explain(), ...rule });
+  if (wants === "explanation") return topic === "process" ? reply({ text: [t.order], steps: t.orderSteps }) : explained();
   if (wants === "next_step") return proceed(status === "refused" ? [t.refused] : status === "no_reply" ? [t.noReply] : status === "complained" ? [t.complained] : []);
 
   if (status === "refused") return proceed([t.refused]);
@@ -331,6 +337,11 @@ export function compose(before: Case, it: Case, lang: Lang, on = indiaToday()): 
     return paragraphs[0] === RULE.paragraphs.late;
   }
 
+  function explained(): Result {
+    const ask = topic === "amount" && mayPay() ? unknownAirline : null;
+    return reply({ text: [...explain(), ...(ask ? [a.askOrigin(ask)] : [])], ...rule }, ask ? "origin" : undefined);
+  }
+
   function explain(): string[] {
     const quoted = (fact: "notice" | "cap" | "extraordinary" | "contactMissing") => (it.facts[fact] ? [t.wrote(it.facts[fact]!.quote)] : []);
     if (facts.contactMissing || facts.extraordinary) {
@@ -338,7 +349,8 @@ export function compose(before: Case, it: Case, lang: Lang, on = indiaToday()): 
     }
     const told = facts.notice === "late" ? a.toldLate : facts.notice === "oneDay" ? a.toldOneDay : facts.notice === "twoWeeks" ? a.toldTwoWeeks : null;
     const [first, second, third] = RULE.compensation.map(({ rupees }) => rupees);
-    const amount = facts.foreign ? [a.foreign(it.foreign!)] : [t.bands(first, second, third), ...quoted("cap"), ...(facts.cap ? [a.amount(CAPS[lang](facts.cap))] : [])];
+    const airlineSays = it.carrier ? aboutAirline(it.carrier, lang) : [];
+    const amount = facts.airline ? airlineSays : [t.bands(first, second, third), ...quoted("cap"), ...(facts.cap ? [a.amount(CAPS[lang](facts.cap))] : []), ...airlineSays];
     const need = missing.length ? [a.need(missing)] : [];
     const connection = facts.missedConnection && facts.sameTicket === true ? [a.missed] : [];
     const why = [...(told ? [...quoted("notice"), told] : []), ...connection];

@@ -27,7 +27,7 @@ export type Understanding = {
 };
 
 // What Haq asked the person in its reply. The next message is read as the answer to it.
-export const ASKS = ["airline", "complained", "cancelled", "india", "date"] as const;
+export const ASKS = ["airline", "complained", "cancelled", "india", "date", "origin"] as const;
 
 export type CaseRecord = {
   quotes: Quotes; // words the model pointed at. Checked against the message every time they are used.

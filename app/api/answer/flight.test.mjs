@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import { buildCase } from "../../../lib/case.ts";
 import { addTurn, isAnswer, newConversation, previousMessages, takenCases } from "../../../lib/conversations.ts";
+import { originOf, readDetails, readOrigin } from "../../../lib/details.ts";
 import { readEvent } from "../../../lib/facts.ts";
 import { POST } from "./route.ts";
 
@@ -205,7 +206,7 @@ describe("which flights", () => {
   });
 
   test("a foreign airline on an Indian route gets the rule without an amount", async () => {
-    for (const [name, language] of [["Emirates", "en-IN"], ["Lufthansa", "hi-IN"], ["Some New Airways", "bn-IN"]]) {
+    for (const [name, language] of [["Emirates", "en-IN"], ["Lufthansa", "hi-IN"], ["Air France", "bn-IN"]]) {
       const it = chat(language);
       const a = await it.say(flight(`My ${name} Dubai to Mumbai`), { ...LATE, airlineQuote: name, fromQuote: "Dubai", toQuote: "Mumbai" });
       assert.equal(a.covered, true);
@@ -233,6 +234,163 @@ describe("which flights", () => {
     assert.match(a.owed, /This is the rule for flights within, to or from India since 15 February 2023\./);
     const b = await first(flight("My IndiGo Delhi to Goa 20 December 2026"), { ...LATE, fromQuote: "Delhi", toQuote: "Goa", flightDateQuote: "20 December 2026" });
     assert.doesNotMatch(b.owed, /This is the rule for/);
+  });
+});
+
+describe("where the airline is from", () => {
+  const ROUTE = { fromQuote: "Delhi", toQuote: "Goa", flightDateQuote: "20 December 2026" };
+  const by = (name, more = {}) => [flight(`My ${name} Delhi to Goa 20 December 2026`), { ...LATE, ...ROUTE, airlineQuote: name, ...more }];
+  const CANT_TELL = { "en-IN": /can’t verify whether Zoom Air is an Indian or a foreign airline/, "hi-IN": /पुष्टि नहीं कर सकता कि Zoom Air भारतीय एयरलाइन है या विदेशी/, "bn-IN": /Zoom Air ভারতীয় না বিদেশি এয়ারলাইন, তা আমি যাচাই করতে পারি না/ };
+  const CALLED_FOREIGN = /is a foreign airline|not an Indian airline|विदेशी एयरलाइन है।|भारतीय एयरलाइन नहीं है|একটি বিদেশি এয়ারলাইন।|ভারতীয় এয়ারলাইন নয়/;
+
+  test("only a list makes an airline Indian or foreign", () => {
+    const origin = (question, named) => originOf(readDetails(question, named).airline.value);
+    for (const name of ["IndiGo", "Air India", "Akasa Air", "Star Air", "Vistara", "Alliance Air", "इंडिगो", "ইন্ডিগো"]) assert.equal(origin(`${name} cancelled it`, name), "indian", name);
+    for (const name of ["Emirates", "Air France", "Lufthansa", "Biman", "एमिरेट्स", "এমিরেটস"]) assert.equal(origin(`${name} cancelled it`, name), "foreign", name);
+    for (const name of ["Zoom Air", "Shankh Air", "Royal Lunar Wings", "AirAsia", "एयरएशिया", "ज़ूम एयर", "জুম এয়ার"]) assert.equal(origin(`${name} cancelled it`, name), "unknown", name);
+    assert.equal(origin("AirAsia cancelled it"), "unknown", "also when the model misses the name");
+    for (const value of ["", "zoom", "Foreign:x", "indigo2"]) assert.equal(originOf(value), "unknown", value);
+  });
+
+  test("a recognised Indian airline gets the amount and no question about where it is from", async () => {
+    for (const name of ["IndiGo", "Vistara"]) {
+      const a = await first(...by(name));
+      assert.match(a.owed, /₹7,500/);
+      assert.doesNotMatch(a.owed, /verify|foreign|Indian airline/);
+      assert.equal(a.record.asks, undefined);
+    }
+  });
+
+  test("a recognised foreign airline is called foreign, gets no amount, and no question about it", async () => {
+    const a = await first(...by("Emirates"));
+    assert.match(a.owed, /Emirates is a foreign airline\./);
+    assert.doesNotMatch(a.owed, /₹|verify/);
+    assert.equal(a.record.asks, undefined);
+  });
+
+  test("an unknown airline is never called foreign: Haq says it cannot tell, and asks", async () => {
+    for (const code of ["en-IN", "hi-IN", "bn-IN"]) {
+      const it = chat(code);
+      const a = await it.say(...by("Zoom Air"));
+      assert.equal(a.covered, true, "the choice between a flight and a refund does not depend on it");
+      assert.match(a.owed, CANT_TELL[code]);
+      assert.equal(a.record.asks, "origin");
+      assert.deepEqual(it.held().carrier, { name: "Zoom Air", origin: "unknown", said: null });
+      const letter = await it.say("The letter please", {}, wants("letter"));
+      const why = await it.say("How much compensation and why?", {}, wants("explanation", { topic: "amount" }));
+      assert.deepEqual([letter.record.asks, why.record.asks], ["origin", "origin"], "still open, so still asked");
+      for (const words of [a.owed, a.complaint, letter.reply.letter.text, text(letter), text(why)]) {
+        assert.doesNotMatch(words, /₹/);
+        assert.doesNotMatch(words, CALLED_FOREIGN);
+      }
+    }
+  });
+
+  test("an Indian airline that is not in the lists yet gets the amount once the person says so", async () => {
+    for (const reply of ["yes", "It's an Indian airline", "Shankh Air is Indian", "हाँ", "भारतीय है", "haan", "হ্যাঁ", "ভারতীয়"]) {
+      const it = chat();
+      assert.doesNotMatch((await it.say(...by("Shankh Air"))).owed, /₹/);
+      calls = 0;
+      const a = await it.say(reply);
+      assert.equal(calls, 0, reply);
+      assert.match(a.owed, /₹7,500.*You said Shankh Air is an Indian airline\. I can’t verify that, and the amount depends on it/, reply);
+      assert.equal(it.held().carrier.origin, "indian");
+    }
+  });
+
+  test("it counts as foreign only when the person says it is not Indian", async () => {
+    for (const reply of ["no", "No, it's foreign", "It is not an Indian airline", "नहीं", "विदेशी है", "nahi", "না", "বিদেশি"]) {
+      const it = chat();
+      await it.say(...by("Zoom Air"));
+      const a = await it.say(reply);
+      assert.match(a.owed, /You said Zoom Air is not an Indian airline\./, reply);
+      assert.doesNotMatch(a.owed, /₹|Zoom Air is a foreign airline/, reply);
+    }
+  });
+
+  test("an airline whose country nobody can establish stays unknown", async () => {
+    for (const reply of ["I don't know", "I don’t know", "not sure", "पता नहीं", "pata nahi", "জানি না"]) {
+      const it = chat();
+      await it.say(...by("AirAsia"));
+      calls = 0;
+      const a = await it.say(reply);
+      assert.equal(calls, 0, reply);
+      assert.match(text(a), /can’t verify whether AirAsia is an Indian or a foreign airline.*Ask the airline to say in writing which rule it uses/, reply);
+      assert.doesNotMatch(text(a), CALLED_FOREIGN);
+      assert.equal(a.record.asks, undefined, "not asked again");
+      const letter = await it.say("The letter please", {}, wants("letter"));
+      assert.equal(letter.record.asks, undefined);
+      assert.doesNotMatch(letter.reply.letter.text, /₹/);
+      assert.equal(it.held().carrier.origin, "unknown");
+      // They can still find out later.
+      assert.match((await it.say("It is an Indian airline")).owed, /₹7,500/);
+    }
+  });
+
+  test("answers that do not fit together, or say more, settle nothing", () => {
+    for (const reply of ["yes, foreign", "no, it's Indian", "Indian and foreign", "yes, and they refused", "maybe", "Indian passengers were stuck", "I am Indian"]) assert.equal(readOrigin(reply, "Zoom Air", true), null, reply);
+    for (const reply of ["yes", "no", "I don't know"]) assert.equal(readOrigin(reply, "Zoom Air", false), null, `${reply}, when nobody asked`);
+  });
+
+  test("the answer is about that airline only, and never about one in the lists", async () => {
+    const it = chat();
+    await it.say(...by("Zoom Air"));
+    await it.say("no");
+    await it.say("Sorry, it was actually Lunar Wings", { airlineQuote: "Lunar Wings" });
+    assert.deepEqual(it.held().carrier, { name: "Lunar Wings", origin: "unknown", said: null });
+    const corrected = chat();
+    await corrected.say(...by("Zoom Air"));
+    assert.match((await corrected.say("IndiGo")).owed, /₹7,500/, "naming a known airline answers it too");
+    const listed = chat();
+    await listed.say(...by("Emirates"));
+    await listed.say("It is an Indian airline");
+    assert.equal(listed.held().carrier.origin, "foreign");
+  });
+
+  test("a letter never names an amount without saying that it rests on their word", async () => {
+    const it = chat();
+    await it.say(...by("Shankh Air"));
+    assert.equal((await it.say("The letter please", {}, wants("letter"))).record.asks, "origin");
+    const a = await it.say("yes");
+    assert.match(a.reply.letter.text, /₹7,500/);
+    assert.match(text(a), /You said Shankh Air is an Indian airline\. I can’t verify that/);
+  });
+
+  test("a date can be given first, and the question about the airline stays open", async () => {
+    const it = chat();
+    await it.say(flight("My Zoom Air Delhi to Goa"), { ...LATE, fromQuote: "Delhi", toQuote: "Goa", airlineQuote: "Zoom Air" });
+    const a = await it.say("20 December 2026");
+    assert.match(a.reply.letter.text, /20 December 2026/);
+    assert.deepEqual([a.record.asks, /Is Zoom Air an Indian airline\?/.test(text(a))], ["origin", true]);
+    assert.match((await it.say("yes")).owed, /₹7,500/);
+  });
+
+  test("where no compensation is due, it does not matter and is not asked", async () => {
+    for (const more of [{ noticeQuote: "20 days before" }, { causeQuote: "because of fog" }]) {
+      const a = await first(`My Zoom Air Delhi to Goa flight 20 December 2026 was cancelled 20 days before because of fog`, { ...CANCELLED, ...ROUTE, airlineQuote: "Zoom Air", ...more });
+      assert.equal(a.covered, true);
+      assert.doesNotMatch(a.owed, /Zoom Air/);
+      assert.equal(a.record.asks, undefined);
+    }
+  });
+
+  test("an unknown airline does not decide the route, and an unknown town does not decide the airline", async () => {
+    // Neither end is known, or only a foreign one is: asked, in every combination.
+    for (const name of ["IndiGo", "Zoom Air"]) for (const [from, to] of [["Rampur", "Sitapur"], ["Rampur", "Dubai"], ["Dubai", "रामपुर"]]) {
+      const it = chat();
+      const a = await it.say(flight(`My ${name} ${from} to ${to}`), { ...LATE, airlineQuote: name, fromQuote: from, toQuote: to });
+      assertNoClaim(a, `${name} ${from} ${to}`);
+      assert.doesNotMatch(text(a), /neither started nor ended|foreign/);
+      assert.equal(a.record.asks, "india");
+      assert.equal(it.held().carrier.origin, name === "IndiGo" ? "indian" : "unknown");
+      const yes = await it.say("yes");
+      if (name === "IndiGo") assert.match(yes.owed, /₹7,500/);
+      else {
+        assert.doesNotMatch(yes.owed, /₹/);
+        assert.equal(yes.record.asks, "origin", "the yes about India is not a yes about the airline");
+        assert.match((await it.say("yes")).owed, /₹7,500/);
+      }
+    }
   });
 });
 

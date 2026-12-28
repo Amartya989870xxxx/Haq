@@ -5,7 +5,7 @@ import { EVENTS, MAX_CASES, MAX_LENGTH, QUOTES, type CaseRecord, type Entry, typ
 import { activeCase, buildCase, choices, describe, factsOf, isAcknowledgement, isCovered, join, knownCases, nameOf, nextCase, openQuestion, parseHistory, placeMessage, readChoice, readYesNo, withoutLatest, type Case } from "../../../lib/case.ts";
 import { languageOf, WORDS } from "../../../lib/answer.ts";
 import { indiaToday, readOnlyDate } from "../../../lib/dates.ts";
-import { isOnlyAirline } from "../../../lib/details.ts";
+import { isOnlyAirline, readOrigin } from "../../../lib/details.ts";
 import { normalize, TIME_WORD } from "../../../lib/facts.ts";
 import { FLIGHT_CANCELLATION as RULE, mayAnswer } from "../../../lib/register/rules.ts";
 import { compose } from "../../../lib/reply.ts";
@@ -147,9 +147,9 @@ export async function POST(request: Request) {
     if (isAcknowledgement(question)) return ask(whichFact(current), { quotes: {}, case: null });
   }
   const open = current?.open;
-  const answersHaq = ((open === "complained" || open === "cancelled" || open === "india") && readYesNo(question)) || (open === "airline" && isOnlyAirline(question));
+  const answersHaq = ((open === "complained" || open === "cancelled" || open === "india") && readYesNo(question)) || ((open === "airline" || open === "origin") && isOnlyAirline(question)) || (current?.carrier && current.carrier.origin === "unknown" && readOrigin(question, current.carrier.name, open === "origin"));
   if (answersHaq) return answer(add(history, { quotes: {}, case: active }));
-  const onlyDate = open === "date" ? readOnlyDate(question) : null;
+  const onlyDate = open === "date" || open === "origin" ? readOnlyDate(question) : null;
   if (onlyDate) return answer(add(history, { quotes: { flightDateQuote: onlyDate }, case: active }));
   if (isAcknowledgement(question)) return ask(t.welcome, { quotes: {}, case: null });
   // The same message again, for example to see the answer in another language.

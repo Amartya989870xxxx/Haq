@@ -16,6 +16,7 @@ globalThis.fetch = async (input, init) => {
       : {
           event: /cancel/i.test(user.content) ? "flight_cancelled" : null,
           cancelledBy: /cancel/i.test(user.content) ? "airline" : null,
+          airlineQuote: user.content.match(/Zoom Air/)?.[0] ?? null,
           flightDateQuote: user.content.match(/\d+ December 2026/)?.[0] ?? null,
           fromQuote: user.content.match(/(\w+) to \w+ flight/)?.[1] ?? null,
           toQuote: user.content.match(/\w+ to (\w+) flight/)?.[1] ?? null,

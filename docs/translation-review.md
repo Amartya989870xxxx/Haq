@@ -10,8 +10,8 @@ These texts were written by an AI and have **not** been checked by a fluent read
 
 **Check especially**
 
-- `lib/answer.ts`, from `scope` to `letterForeign`, and `accepted` in `lib/reply.ts`: these say when Haq *cannot* claim something, so a small slip changes the meaning.
-- Word lists that read Hindi, Bengali and romanised messages: `POSSIBLE` in `lib/facts.ts`, `POINTS` in `lib/case.ts`, `lib/dates.ts` and `lib/places.ts`.
+- `lib/answer.ts`, from `scope` to `letterForeign`, `needOrigin`, and `accepted` in `lib/reply.ts`: these say when Haq *cannot* claim something, so a small slip changes the meaning.
+- Word lists that read Hindi, Bengali and romanised messages: `POSSIBLE` in `lib/facts.ts`, `POINTS` in `lib/case.ts`, `lib/dates.ts`, `lib/places.ts`, and `readOrigin` in `lib/details.ts`.
 - Kept in English or spelled by sound, on purpose: PNR, AirSewa, नोडल ऑफिसर / নোডাল অফিসার, अपीलेट अथॉरिटी / অ্যাপিলেট অথরিটি.
 - The Hindi letter uses "चुका/चुकी" because Haq does not know who is writing.
 - `-এর` after an airline's English name in Bengali.

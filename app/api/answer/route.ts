@@ -8,6 +8,10 @@ import { indiaToday, readOnlyDate } from "../../../lib/dates.ts";
 import { isNoName, isOnlyAirline, readOrigin } from "../../../lib/details.ts";
 import { findQuotes, normalize, TIME_WORD } from "../../../lib/facts.ts";
 import { FLIGHT_CANCELLATION as RULE, mayAnswer } from "../../../lib/register/rules.ts";
+import { logProblem, SafeError } from "../../../lib/guard/log.ts";
+import { takePlace } from "../../../lib/guard/limits.ts";
+import { guarded, problem, readBody } from "../../../lib/guard/request.ts";
+import { callSarvam, mayRetry, sarvamFailed, SarvamError, waitFor } from "../../../lib/guard/sarvam.ts";
 import { compose } from "../../../lib/reply.ts";
 import { readUnderstanding, UNDERSTAND_PROMPT, type Reading } from "../../../lib/understand.ts";
 
@@ -17,6 +21,7 @@ const SARVAM_URL = "https://api.sarvam.ai/v2/chat/completions";
 const ATTEMPTS = 2;
 const ATTEMPT_TIMEOUT_MS = 25_000;
 const RETRY_WAIT_MS = 1_500; // Sarvam limits how often it can be called
+const MAX_BYTES = 1024 * 1024; // more than 60 of the longest messages with their records
 
 const NEW = "new"; // stands for the message being answered, which has no ID yet
 
@@ -51,14 +56,9 @@ Use null when the message does not say it. Never guess.`;
 
 // ---------- Request handling ----------
 
-function fail(error: string, status: number) {
-  return Response.json({ error }, { status });
-}
-
 async function askModel(system: string, message: string, apiKey: string): Promise<Record<string, unknown>> {
-  const res = await fetch(SARVAM_URL, {
-    method: "POST",
-    headers: { "api-subscription-key": apiKey, "Content-Type": "application/json" },
+  const init = {
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       model: "sarvam-105b",
       messages: [
@@ -70,17 +70,15 @@ async function askModel(system: string, message: string, apiKey: string): Promis
       reasoning_effort: "low",
       response_format: { type: "json_object" },
     }),
-    signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
-  });
-  if (!res.ok) throw new Error(`Sarvam returned ${res.status}: ${await res.text()}`);
-  const data = await res.json();
-  return JSON.parse(data.choices?.[0]?.message?.content?.match(/\{[\s\S]*\}/)?.[0] ?? "");
+  };
+  const data = (await callSarvam(SARVAM_URL, init, apiKey, ATTEMPT_TIMEOUT_MS)) as { choices?: { message?: { content?: string } }[] } | null;
+  return JSON.parse(data?.choices?.[0]?.message?.content?.match(/\{[\s\S]*\}/)?.[0] ?? "");
 }
 
 async function extract(question: string, apiKey: string): Promise<Quotes> {
   const facts = await askModel(EXTRACT_PROMPT, question, apiKey);
   if (!("cancelledBy" in facts)) {
-    throw new Error("Sarvam did not return the expected fields");
+    throw new SarvamError("unreadable");
   }
   // A quote longer than the message cannot be the person's words.
   const isShort = (value: unknown): value is string => typeof value === "string" && value.length <= question.length + 20;
@@ -99,19 +97,37 @@ async function understand(question: string, entries: Entry[], cases: number[], a
   return readUnderstanding(reply, question, cases);
 }
 
-export async function POST(request: Request) {
-  const apiKey = process.env.SARVAM_API_KEY;
-  if (!apiKey) return fail("SARVAM_API_KEY is not set on the server.", 500);
+function parseJson(body: Uint8Array) {
+  try {
+    return JSON.parse(new TextDecoder().decode(body));
+  } catch {
+    return null;
+  }
+}
 
-  const input = await request.json().catch(() => null);
+export const POST = guarded("answer", respond);
+
+async function respond(request: Request): Promise<Response> {
+  const body = await readBody(request, MAX_BYTES);
+  if (!body) return problem("too_large", 413);
+  const input = parseJson(body);
   const question = typeof input?.question === "string" ? input.question.trim() : "";
-  if (!question || question.length > MAX_LENGTH) return fail("Please ask a short question.", 400);
+  if (!question || question.length > MAX_LENGTH) return problem("bad_request", 400);
   const history = parseHistory(input.history ?? []);
   const { taken = 0 } = input; // the highest problem number used after this message, when an old one is tried again
-  if (!history || !Number.isInteger(taken) || taken < 0 || taken > MAX_CASES) return fail("The earlier messages are not valid.", 400);
+  if (!history || !Number.isInteger(taken) || taken < 0 || taken > MAX_CASES) return problem("bad_request", 400);
 
   // Nobody qualified has checked the rule yet, so outside development Haq must not say what is owed.
   if (!mayAnswer(RULE, process.env, request.headers.get("host"))) return Response.json({ covered: false, waiting: true });
+
+  const apiKey = process.env.SARVAM_API_KEY;
+  if (!apiKey) {
+    logProblem("answer", new SafeError("SARVAM_API_KEY is not set"));
+    return problem("unavailable", 503);
+  }
+  // Counted before anything is spent. Nothing above costs money.
+  const refused = await takePlace("answer", request);
+  if (refused) return refused;
 
   const lang = languageOf(input.languageCode);
   const t = WORDS[lang];
@@ -166,6 +182,7 @@ export async function POST(request: Request) {
   let reading: Reading | null = null;
   let place: number | null = null;
   let more = {};
+  let failure: unknown = null;
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     try {
       const [quotes, understood, earlier]: [Quotes, Reading | null, Quotes | null] = await Promise.all([
@@ -191,11 +208,13 @@ export async function POST(request: Request) {
       const facts = factsOf(it);
       if (!isCovered(it) || (facts.notice && facts.cap) || !TIME_WORD.test(normalize(question))) break;
     } catch (err) {
-      console.error(`Sarvam chat attempt ${attempt} failed`, err);
-      if (attempt < ATTEMPTS) await new Promise((resolve) => setTimeout(resolve, RETRY_WAIT_MS));
+      logProblem("answer", err);
+      failure = err;
+      if (!mayRetry(err)) break;
+      if (attempt < ATTEMPTS) await new Promise((resolve) => setTimeout(resolve, waitFor(err, RETRY_WAIT_MS)));
     }
   }
-  if (!found) return fail("Could not get an answer. Please try again.", 502);
+  if (!found) return sarvamFailed(failure);
   const record: CaseRecord = { quotes: found, case: place, ...(reading && { understanding: reading.understanding }) };
   if (place === null) return ask(which(entries), { ...record, asked: true, on }, more);
   if (unread) fresh.add(unread.id);

@@ -25,6 +25,14 @@
 
 **Now:** the flight cancellation rule has the first two only.
 
+## Open issues
+
+Recorded on 28 December 2026. None is solved by a passing test.
+
+1. **The airline lists are not verified.** The names in `lib/details.ts` and `lib/register/contacts.ts` were entered by hand. Not all have been independently checked against an authoritative DGCA source. An airline wrongly in the Indian list would get an amount.
+2. **The operating airline is not reliably identified.** On a shared flight, one airline can sell the ticket and another operate the flight. Haq takes the airline the person names as the operator unless they say otherwise.
+3. **Four legal interpretations await human legal review.** They are marked in this file. Naming an amount only for listed airlines is a product-safety decision by the project owner. It is not legal approval of any rule.
+
 ## Signing a rule
 
 1. The reviewer reads the official document, the rule in `rules.ts`, and the wording in `lib/answer.ts` and `lib/reply.ts` in all three languages.

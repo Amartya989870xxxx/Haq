@@ -58,7 +58,7 @@ It sends a wrong verifier on purpose. `PASS` means Google refused it.
 - While the Google project is in **Testing**, only listed test users (up to 100) can connect, and access ends after 7 days.
 - Verification needs a public privacy policy and a verified domain. Haq has neither yet.
 - The Redis store has been tested only against a fake. Test it against a real database first.
-- The API routes have no usage limits yet.
+- The Gmail routes have no usage limits. The answer and voice routes do (see `security.md`).
 - Use a separate OAuth client for production, on one fixed domain. Preview deployments have changing addresses and will not work.
 
 ## Tests

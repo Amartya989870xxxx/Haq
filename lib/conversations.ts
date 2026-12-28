@@ -2,6 +2,7 @@ import type { Answer } from "../components/answer-view";
 import { isQuotes, isRecord, MAX_ENTRIES, MAX_LENGTH, type CaseRecord, type Entry } from "./case-record.ts";
 import { readDetails } from "./details.ts";
 import type { Language } from "./i18n";
+import type { Failure } from "./problem.ts";
 import { STAGES } from "./register/contacts.ts";
 import type { Reply } from "./reply.ts";
 
@@ -11,7 +12,7 @@ export type Turn = {
   question: string | null; // null while speech is being written down
   language: Language;
   status: "transcribing" | "answering" | "done" | "failed";
-  failure?: "answerFailed" | "offline";
+  failure?: Failure<"answer"> | "offline";
   answer?: Answer;
 };
 

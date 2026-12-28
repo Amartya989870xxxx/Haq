@@ -16,6 +16,9 @@ const env = {
   APP_ORIGIN: url,
   SARVAM_API_KEY: "fake",
   HAQ_UNREVIEWED_RULES: "local", // a production build refuses rules nobody has signed off
+  HAQ_LIMIT_STORE: "memory", // and refuses to work without Redis
+  HAQ_ANSWERS_PER_MINUTE: "1000", // all the tests are one visitor
+  HAQ_ANSWERS_PER_DAY: "1000",
   GOOGLE_CLIENT_ID: "fake",
   GOOGLE_CLIENT_SECRET: "fake",
   GMAIL_STORE: "local",

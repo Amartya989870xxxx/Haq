@@ -5,10 +5,12 @@ import { buildDraft, SUBJECTS } from "../../../../lib/gmail/message.ts";
 import { OTHER_AIRLINE, recipientFor } from "../../../../lib/gmail/recipients.ts";
 import { clearCookie, isSameOrigin, loadSession, logFailure, reply } from "../../../../lib/gmail/session.ts";
 import { openStore } from "../../../../lib/gmail/store/index.ts";
+import { readBody } from "../../../../lib/guard/request.ts";
 import { findAirline } from "../../../../lib/register/contacts.ts";
 
 export const maxDuration = 45;
 const MAX_LETTER = 6000;
+const MAX_BYTES = 64 * 1024;
 
 function parse(text: string) {
   try {
@@ -29,7 +31,9 @@ export async function POST(request: Request) {
   if (!config) return reply({ error: "unavailable" }, 404);
   if (!isSameOrigin(request, config)) return reply({ error: "forbidden" }, 403);
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return reply({ error: "bad_request" }, 415);
-  const input = parse(await request.text());
+  const body = await readBody(request, MAX_BYTES);
+  if (!body) return reply({ error: "too_large" }, 413);
+  const input = parse(new TextDecoder().decode(body));
   if (!input) return reply({ error: "bad_request" }, 400);
 
   const reconnect = () => reply({ error: "reconnect" }, 401, [clearCookie(config, "session")]);

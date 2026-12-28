@@ -1,57 +1,55 @@
 // Browser audio -> Sarvam Saaras (speech to text) -> transcript.
 // The API key stays on the server and never reaches the browser.
+import { takePlace } from "../../../lib/guard/limits.ts";
+import { logProblem, SafeError } from "../../../lib/guard/log.ts";
+import { guarded, problem, readBody } from "../../../lib/guard/request.ts";
+import { callSarvam, sarvamFailed } from "../../../lib/guard/sarvam.ts";
+
 export const maxDuration = 60;
 
 const SARVAM_URL = "https://api.sarvam.ai/speech-to-text";
-const MAX_BYTES = 4 * 1024 * 1024; // Vercel rejects bodies over 4.5 MB
+const TIMEOUT_MS = 45_000;
+const MAX_BYTES = 2 * 1024 * 1024; // the page records 25 seconds, which is well under 1 MB
 
-function fail(error: string, status: number) {
-  return Response.json({ error }, { status });
-}
+export const POST = guarded("transcribe", respond);
 
-export async function POST(request: Request) {
+async function respond(request: Request): Promise<Response> {
+  // Counted before the recording is read, because reading it is the slow part.
+  const refused = await takePlace("voice", request);
+  if (refused) return refused;
+  const bytes = await readBody(request, MAX_BYTES);
+  if (!bytes) return problem("too_large", 413);
+
+  const type = request.headers.get("content-type") ?? "";
+  const form = await new Response(bytes, { headers: { "Content-Type": type } }).formData().catch(() => null);
+  const audio = form?.get("audio");
+  if (!(audio instanceof File) || audio.size === 0) return problem("bad_request", 400);
+
   const apiKey = process.env.SARVAM_API_KEY;
-  if (!apiKey) return fail("SARVAM_API_KEY is not set on the server.", 500);
-
-  let audio: FormDataEntryValue | null;
-  try {
-    audio = (await request.formData()).get("audio");
-  } catch {
-    return fail("Expected form data with an audio file.", 400);
+  if (!apiKey) {
+    logProblem("transcribe", new SafeError("SARVAM_API_KEY is not set"));
+    return problem("unavailable", 503);
   }
-  if (!(audio instanceof File) || audio.size === 0) {
-    return fail("No audio received.", 400);
-  }
-  if (audio.size > MAX_BYTES) return fail("Recording is too large.", 413);
 
   // Browsers send "audio/webm;codecs=opus"; keep only "audio/webm".
-  const type = audio.type.split(";")[0] || "audio/webm";
-  const ext = type.includes("mp4") ? "mp4" : "webm";
-
+  const sent = audio.type.split(";")[0];
+  const kind = /^(audio|video)\/[\w.+-]{1,40}$/.test(sent) ? sent : "audio/webm";
   const body = new FormData();
-  body.append("file", new Blob([await audio.arrayBuffer()], { type }), `question.${ext}`);
+  body.append("file", new Blob([await audio.arrayBuffer()], { type: kind }), `question.${kind.includes("mp4") ? "mp4" : "webm"}`);
   body.append("model", "saaras:v4");
   body.append("mode", "codemix");
   body.append("language_code", "unknown"); // auto-detect
 
+  // Never tried again by itself: a second try costs as much as the first. The page keeps the
+  // recording, and the person decides.
   try {
-    const res = await fetch(SARVAM_URL, {
-      method: "POST",
-      headers: { "api-subscription-key": apiKey },
-      body,
-      signal: AbortSignal.timeout(45_000),
-    });
-    if (!res.ok) {
-      console.error("Sarvam STT error", res.status, await res.text());
-      return fail(`Speech service returned an error (${res.status}).`, 502);
-    }
-    const data = await res.json();
+    const data = (await callSarvam(SARVAM_URL, { body }, apiKey, TIMEOUT_MS)) as { transcript?: unknown; language_code?: unknown } | null;
     return Response.json({
-      transcript: data.transcript ?? "",
-      languageCode: data.language_code ?? null,
+      transcript: typeof data?.transcript === "string" ? data.transcript : "",
+      languageCode: typeof data?.language_code === "string" ? data.language_code : null,
     });
   } catch (err) {
-    console.error("Sarvam STT request failed", err);
-    return fail("Could not reach the speech service. Try again.", 502);
+    logProblem("transcribe", err);
+    return sarvamFailed(err);
   }
 }

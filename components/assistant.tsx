@@ -16,6 +16,7 @@ import { addTurn, changeTurn, isAnswer, newId, previousMessages, removeTurn, ren
 import { guideSteps } from "@/lib/guide";
 import SAMPLE from "@/lib/guide-sample.json";
 import { fromScript, fromSpeechCode, TEXT, type ErrorKey, type Language } from "@/lib/i18n";
+import { failureOf } from "@/lib/problem";
 import { clearPending, readPending, savePending } from "@/lib/pending-conversation";
 import { savePreferences, usePreferences, type Preferences } from "@/lib/preferences";
 import { useRecorder } from "@/lib/use-recorder";
@@ -125,7 +126,7 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
       const body = new FormData();
       body.append("audio", audio, "question");
       const res = await fetch("/api/transcribe", { method: "POST", body });
-      failure = "speechFailed";
+      failure = res.ok ? "speechFailed" : await failureOf("voice", res);
       if (!res.ok) throw new Error(`transcribe ${res.status}`);
       const data: { transcript: string; languageCode: string | null } = await res.json();
       failure = "nothingHeard";
@@ -155,7 +156,7 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question, history, taken, languageCode: `${language}-IN` }),
       });
-      failure = "answerFailed";
+      failure = res.ok ? "answerFailed" : await failureOf("answer", res);
       if (!res.ok) throw new Error(`answer ${res.status}`);
       const reply: unknown = await res.json();
       if (!isAnswer(reply)) throw new Error("unexpected answer"); // not done until there is something to show

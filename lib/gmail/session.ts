@@ -109,7 +109,8 @@ export function redirect(location: string, setCookies: string[]) {
   return res;
 }
 
-// Error messages here are written by us and never contain tokens, codes or email text.
+// Our own messages never contain tokens, codes or email text. A built-in error, such as one about
+// unreadable JSON, can quote what it was given, so only its name is logged.
 export function logFailure(where: string, err: unknown) {
-  console.error(`Gmail ${where} failed:`, err instanceof Error ? `${err.name} ${err.message}` : "unknown");
+  console.error(`Gmail ${where} failed:`, err instanceof Error ? (err.name === "Error" ? `Error ${err.message}` : err.name) : "unknown");
 }

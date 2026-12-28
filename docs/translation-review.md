@@ -6,6 +6,7 @@ These texts were written by an AI and have **not** been checked by a fluent read
 |---|---|
 | `lib/reply.ts`: `HI`, `BN` | Follow-up replies, escalation letters, complaint steps |
 | `lib/i18n/hi.ts`, `lib/i18n/bn.ts`: `notRead` to the end of `reply` | Contact card labels, messages about something that failed |
+| `lib/i18n/hi.ts`, `lib/i18n/bn.ts`: `tooFast` to `voiceUnavailable` in `errors` | Usage limits, and Haq being unavailable |
 | `lib/answer.ts`: `HI`, `BN` | The main flight answer, its complaint letter, and Haq's questions |
 
 **Check especially**

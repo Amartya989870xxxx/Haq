@@ -27,11 +27,15 @@ export async function open({ width, height = 740, reducedMotion = false }) {
   let last = 0;
   const waiting = new Map();
   const problems = []; // console errors and exceptions
+  const outside = []; // addresses opened on a site that standIn() replaces
   socket.onmessage = ({ data }) => {
     const message = JSON.parse(data);
     if (message.id) {
       waiting.get(message.id)(message.result ?? message);
       waiting.delete(message.id);
+    } else if (message.method === "Fetch.requestPaused") {
+      outside.push(message.params.request.url);
+      void send("Fetch.fulfillRequest", { requestId: message.params.requestId, responseCode: 200, responseHeaders: [{ name: "Content-Type", value: "text/html" }], body: btoa("<title>stand-in</title><button>stand-in</button>") });
     } else if (message.method === "Runtime.exceptionThrown") problems.push(message.params.exceptionDetails.exception?.description ?? "exception");
     else if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error") problems.push(message.params.args.map(({ value, description }) => value ?? description).join(" "));
   };
@@ -52,6 +56,8 @@ export async function open({ width, height = 740, reducedMotion = false }) {
 
   await send("Runtime.enable");
   await send("Page.enable");
+  // Anything the page's own security policy blocks counts as a problem.
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: 'addEventListener("securitypolicyviolation", (e) => console.error("blocked by policy: " + e.effectiveDirective + " " + e.blockedURI))' });
   await send("Emulation.setFocusEmulationEnabled", { enabled: true });
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 700 });
   if (reducedMotion) await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
@@ -60,6 +66,8 @@ export async function open({ width, height = 740, reducedMotion = false }) {
     js,
     until,
     problems,
+    outside,
+    standIn: (site) => send("Fetch.enable", { patterns: [{ urlPattern: `${site}/*` }] }), // never reaches the real site
     async go(path, ready = "document.querySelector('button, a')") {
       await js("window.leaving = true");
       await send("Page.navigate", { url: BASE + path });
@@ -91,7 +99,7 @@ export async function open({ width, height = 740, reducedMotion = false }) {
     difference: (one, two) =>
       js(`(async () => {
         const [a, b] = await Promise.all(${JSON.stringify([one, two])}.map(async (data) => {
-          const image = await createImageBitmap(await (await fetch("data:image/png;base64," + data)).blob());
+          const image = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))]));
           const canvas = new OffscreenCanvas(image.width, image.height).getContext("2d");
           canvas.drawImage(image, 0, 0);
           return canvas.getImageData(0, 0, image.width, image.height).data;
@@ -106,6 +114,7 @@ export async function open({ width, height = 740, reducedMotion = false }) {
       socket.close();
       chrome.kill();
       await new Promise((done) => chrome.once("exit", done));
+      chrome.stderr.destroy(); // Chrome's updater can outlive it and hold this open, and the tests would never end
       rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
     },
   };

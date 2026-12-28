@@ -1,21 +1,9 @@
-// PRODUCTION. Upstash Redis over its HTTPS API: no package, no open connections and no local
-// files, so it suits Vercel functions. Redis removes each record itself when its time is up.
+// PRODUCTION. Redis removes each record itself when its time is up.
+import { redisCommand } from "../../redis.ts";
 import type { GmailStore } from "./types.ts";
 
 export function createRedisStore(url: string, token: string): GmailStore {
-  async function command(...parts: (string | number)[]): Promise<unknown> {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(parts),
-      cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) throw new Error(`Redis answered ${res.status}`);
-    const data = await res.json();
-    if (data.error) throw new Error("Redis refused the command");
-    return data.result ?? null;
-  }
+  const command = (...parts: (string | number)[]) => redisCommand(url, token, parts);
   const name = (key: string) => `haq:gmail:${key}`;
 
   return {

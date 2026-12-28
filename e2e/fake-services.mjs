@@ -14,7 +14,11 @@ globalThis.fetch = async (input, init) => {
     const reply = system.content.includes('"happened"')
       ? { case: "1", problemQuote: null, happened: "not_said", wants: /number|नंबर|নম্বর/.test(message) ? "contact" : /letter/.test(message) ? "letter" : /what now/i.test(message) ? "next_step" : "nothing_specific", status: /refused/.test(message) ? "refused" : "not_said", statusQuote: /refused/.test(message) ? "refused" : null }
       : {
+          event: /cancel/i.test(user.content) ? "flight_cancelled" : null,
           cancelledBy: /cancel/i.test(user.content) ? "airline" : null,
+          flightDateQuote: user.content.match(/\d+ December 2026/)?.[0] ?? null,
+          fromQuote: user.content.match(/(\w+) to \w+ flight/)?.[1] ?? null,
+          toQuote: user.content.match(/\w+ to (\w+) flight/)?.[1] ?? null,
           noticeQuote: user.content.match(/\d+ (hours|days) before/)?.[0] ?? null,
           durationQuote: user.content.match(/\d+ (minute|hour) flight/)?.[0] ?? null,
         };

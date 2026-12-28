@@ -22,10 +22,12 @@ export type Rule = {
 
 export const FLIGHT_CANCELLATION = {
   source: "dgca-car-3-m-iv-r4",
-  version: 1,
-  paragraphs: { choice: "3.3.1", late: "3.3.2", noContact: "3.3.3", extraordinary: "3.3.4" },
+  version: 2,
+  paragraphs: { choice: "3.3.1", late: "3.3.2", noContact: "3.3.3", extraordinary: "3.3.4", foreign: "3.6.1" },
   conditions: [
-    "The airline cancelled the flight (2.8)",
+    "A flight within, to or from India, by an Indian or foreign airline (1.1, 1.2)",
+    "The airline has cancelled the flight itself (2.8). A delay, denied boarding, a cancelled meal or seat, or a cancellation that may still happen is not one",
+    "The cancellation and the flight are both in the period this revision covers. Which of the two dates decides is not said, so Haq asks when they fall on different sides",
     "Told at least two weeks before, or from two weeks to 24 hours before: alternate flight or refund, as acceptable to the passenger (3.3.1)",
     "Told later than that, or missed a connection on the same ticket number: acceptable alternate flight, or compensation plus full refund (3.3.2)",
   ],
@@ -34,12 +36,13 @@ export const FLIGHT_CANCELLATION = {
     "No compensation for extraordinary circumstances (1.4, 1.5, 3.3.4)",
   ],
   notCovered: [
-    "Flights outside India, and foreign airlines' home-country rules (1.2, 3.6.1)",
-    "What happens after the passenger accepts an alternate flight (3.3.2)",
+    "Flights that neither start nor end in India (1.1, 1.2)",
+    "The amount a foreign airline pays: its home country's rules or these amounts (3.6.1). Haq names none",
+    "What else is due after the passenger accepts an alternate flight. The rule says \"either\" (3.3.2), so Haq claims nothing more",
     "Airport facilities, delays, denied boarding and downgrades (3.2, 3.4, 3.5)",
-    "The date of the flight: Revision 4 is used for every flight",
+    "Flights before 15 February 2023. An earlier revision applied, and Haq does not hold it",
   ],
-  tests: ["app/api/answer/route.test.mjs", "app/api/answer/follow-up.test.mjs", "app/api/answer/reply.test.mjs", "lib/register/register.test.mjs"],
+  tests: ["app/api/answer/route.test.mjs", "app/api/answer/follow-up.test.mjs", "app/api/answer/reply.test.mjs", "app/api/answer/flight.test.mjs", "lib/dates.test.mjs", "lib/register/register.test.mjs"],
   interpretationImplemented: { on: "2026-12-28" },
   legalReview: null,
   productionApproval: null,
@@ -51,6 +54,31 @@ export const FLIGHT_CANCELLATION = {
   ],
   compensationLimit: "or booked one-way basic fare plus airline fuel charge, whichever is less",
 } satisfies Rule & Record<string, unknown>;
+
+// Every version of the rule Haq holds, whether or not it may be used yet. A new version needs its
+// own wording in answer.ts, so until then compose() will not answer with it.
+export const FLIGHT_RULES: Rule[] = [FLIGHT_CANCELLATION];
+
+export type Version = { rule: Rule; from: string; until: string | null }; // first and last day in force
+const versionsOf = (rules: Rule[]): Version[] => rules.map((rule) => ({ rule, from: SOURCES[rule.source].effectiveFrom, until: SOURCES[rule.source].effectiveUntil }));
+
+// Which version covers the days something happened on. It never looks at whether a version is
+// reviewed, so an unsigned new one is reported as it is and the old one is not used in its place.
+//   covers   the whole span is inside one version
+//   assumed  no date is known. The version in force today, to be stated as a condition
+//   unclear  the span touches more than one version, or time before the first. `starts` is the boundary
+//   none     Haq holds no version for that time
+export type Choice = { is: "covers" | "assumed"; version: Version } | { is: "unclear" | "none"; starts: string };
+export function ruleFor(span: [from: string, to: string] | null, today: string, versions: Version[] = versionsOf(FLIGHT_RULES)): Choice {
+  const sorted = versions.toSorted((a, b) => (a.from < b.from ? -1 : 1));
+  const [from, to] = span ?? [today, today];
+  // A version ends when the next one starts, even if nobody wrote its last day down.
+  const inForce = sorted.filter((one, i) => one.from <= to && (one.until === null || one.until >= from) && !(sorted[i + 1] && sorted[i + 1].from <= from));
+  const [version] = inForce;
+  if (inForce.length === 1 && version.from <= from && (version.until === null || version.until >= to)) return { is: span ? "covers" : "assumed", version };
+  const starts = (sorted.find((one) => one.from > from) ?? sorted[0]).from;
+  return { is: inForce.length ? "unclear" : "none", starts };
+}
 
 export type Status = { sourceVerified: boolean; interpretationImplemented: boolean; legalReviewCompleted: boolean; productionApproved: boolean };
 

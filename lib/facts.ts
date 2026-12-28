@@ -11,6 +11,7 @@ export type Facts = {
   sameTicket: boolean | null;
   contactMissing: boolean;
   extraordinary: boolean;
+  foreign?: boolean; // not an Indian airline, so paragraph 3.6.1 decides the amount
 };
 export type Cap = (typeof RULE.compensation)[number]["rupees"];
 
@@ -148,8 +149,8 @@ const EXTRAORDINARY =
 
 export const FLIGHT = /flight|plane|airline|indigo|फ्लाइट|फ़्लाइट|उड़ान|विमान|एयरलाइन|ফ্লাইট|বিমান|এয়ারলাইন/u;
 export const TRAIN = /\b(train|railway|bus)\b|ट्रेन|रेल|ট্রেন|রেল/u;
-export const CANCEL = /cancel|कैंसिल|कैंसल|कैन्सिल|रद्द|ক্যানসেল|ক্যান্সেল|ক্যানসিল|বাতিল/u;
-export const NOT_CANCELLED = /\b(not|n't)( been| yet)? cancel/u;
+export const CANCEL = /cancel|cancil|\bcansel|\bradd?\b|\bbatil|कैंसिल|कैंसल|कैन्सिल|रद्द|ক্যানসেল|ক্যান্সেল|ক্যানসিল|বাতিল/u;
+export const NOT_CANCELLED = /\b(not|n't)( been| yet| actually)? cancel|(कैंसिल|कैंसल|रद्द) (नहीं|नही)|cancel (nahi|nahin)|বাতিল (হয়নি|হয় নি)/u;
 
 // Finds a model quote in the question. Returns null when the passenger never said it.
 export function findQuotes(question: string, value: unknown) {
@@ -223,12 +224,70 @@ export function readFacts(rawQuestion: string, raw: Record<string, unknown>): Fa
   };
 }
 
-// Code decides this from the words themselves. The model's quote is only needed for
-// languages the word lists do not cover.
-export function isAirlineCancellation(rawQuestion: string, raw: Record<string, unknown>) {
+// ---------- What happened ----------
+
+// "maybe" is a cancellation that may still come. "other" is something else that was cancelled, such
+// as a meal. "unrelated" is not about a flight. "unclear" means the model's label and the person's
+// words do not agree, so Haq asks. null: this message does not say.
+export type Event = "cancelled" | "maybe" | "delay" | "denied" | "passenger" | "not" | "other" | "unrelated" | "unclear" | null;
+
+const words = (pattern: RegExp) => pattern.source;
+const FLIGHT_NOUN = /flights?|plane|फ्लाइट|फ़्लाइट|उड़ान|विमान|ফ্লাইট|বিমান/u;
+// "will be cancelled", "may cancel", "कैंसिल हो सकती है", "cancel ho jayegi", "বাতিল হতে পারে".
+const POSSIBLE = new RegExp(
+  `\\b(?:will|might|may|could|can|would|going to|likely to|about to)\\b(?: [^\\s.,;?!]+){0,4}? (?:(?:be|get|been) cancel|cancel\\b)` +
+  `|\\bif\\b(?: [^\\s.,;?!]+){1,5} cancel` +
+  `|(?:${words(CANCEL)})[^\\s.,;।?!]*(?: हो| कर| ho| kar)? ?(?:सक|जाए|जाय|होग|होने वाल|करेंग|करेग|sak|jaa?ye?g|hog[ia]|hone wal|kareng)` +
+  `|(?:${words(CANCEL)}) ?(?:হতে পার|হবে|হয়ে যাবে|করতে পার|করবে)`, "u");
+// A flight named as the thing that was cancelled, a few words apart at most.
+const FLIGHT_THEN_CANCEL = new RegExp(`(?:${words(FLIGHT_NOUN)})(?: [^\\s.,;।?!]+){0,4}? (?:${words(CANCEL)})|cancel\\w* (?:\\S+ ){0,3}?flight\\b`, "u");
+const LISTED_SCRIPT = /[a-z\u0900-\u09ff]/u; // scripts the word lists cover
+
+// Whether the thing that was cancelled is a flight, and not something belonging to one: "my flight",
+// "the 7 pm IndiGo flight to Goa", but not "flight meal" or "फ्लाइट का खाना".
+function isFlightItself(quote: string) {
+  if (!LISTED_SCRIPT.test(quote)) return true;
+  if (/^(?:it|this|that|इसे|उसे|यह|वह|এটি|সেটি)$/u.test(quote)) return false;
+  const thing = quote.replace(new RegExp(`(?:${words(CANCEL)}).*$`, "u"), "").trim() || quote;
+  if (/^(6e|ai|ix|qp|sg|s5|ic|[a-z]{2}) ?-?\d{2,4}$/.test(thing)) return true;
+  const at = [...thing.matchAll(new RegExp(words(FLIGHT), "gu"))].at(-1);
+  if (!at) return false;
+  const after = thing.slice(at.index + at[0].length).replace(/^[\p{L}\p{M}]*/u, "").replace(/^(?: (?:का|की|के|ka|ki|ke|র|এর))/u, " of").trim();
+  if (after.startsWith("of ")) return false;
+  return !after || /^(?:to|from|on|at|no|number|for|by|was|is|has|got|which|today|yesterday|tomorrow|this|scheduled|से|को|थी|है|se|ko|thi|hai|থেকে|টি|টা|[a-z0-9]{0,2}\d)/u.test(after);
+}
+
+// Code and model have to agree before anything counts as a cancelled flight.
+export function readEvent(rawQuestion: string, raw: Record<string, unknown>): Event {
   const question = normalize(rawQuestion);
-  if (raw.cancelledBy === "passenger" || NOT_CANCELLED.test(question)) return false;
+  const { event } = raw;
+  if (raw.cancelledBy === "passenger" || event === "passenger_cancelled") return "passenger";
+  const isLate = event === "flight_delayed" ? "delay" : event === "boarding_denied" ? "denied" : null;
+  if (NOT_CANCELLED.test(question)) return isLate ?? "not";
+
+  const possible = POSSIBLE.test(question);
+  const said = saysCancelled(question, raw);
+  const thing = findQuotes(question, raw.cancelledThing)[0]?.quote;
+  const isFlight = !thing || isFlightItself(thing);
+  if (event === undefined) return !said ? null : possible ? "maybe" : isFlight ? "cancelled" : "other"; // an old record
+  if (event === "flight_cancelled") return said && isFlight && !possible ? "cancelled" : "unclear";
+  if (event === "flight_may_be_cancelled") return "maybe";
+  if (event === "something_else_cancelled") return "other";
+  if (said && !possible && isFlight && FLIGHT_THEN_CANCEL.test(question)) return "unclear";
+  return isLate ?? (event === "other_problem" ? "unrelated" : null);
+}
+
+// The model's quote is only needed for languages the word lists do not cover.
+function saysCancelled(question: string, raw: Record<string, unknown>) {
   if (CANCEL.test(question)) return FLIGHT.test(question) || !TRAIN.test(question) && findQuotes(question, raw.cancelQuote).length > 0;
   const quote = findQuotes(question, raw.cancelQuote)[0]?.quote;
-  return !!quote && !/[a-z\u0900-\u09ff]/u.test(quote);
+  return !!quote && !LISTED_SCRIPT.test(quote);
+}
+
+const OWN = /\b(own|myself|bought|new ticket)\b|खुद|ख़ुद|अपने पैसे|\bkhud\b|নিজে/u;
+// true only when they say they took the flight the airline gave. An offer is not that.
+export function readAccepted(rawQuestion: string, raw: Record<string, unknown>): boolean | null {
+  const quote = findQuotes(normalize(rawQuestion), raw.acceptedQuote)[0]?.quote;
+  if (!quote || OWN.test(quote)) return null;
+  return !NEGATION.test(quote);
 }

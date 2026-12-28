@@ -23,6 +23,20 @@ export const EN = {
   whichProblem: (names: string[]) => `Which problem is this about? Reply with a number. ${names.map((name, i) => `${i + 1}: “${name}”`).join(". ")}. ${names.length + 1}: a new problem.`,
   whichFact: (from: string, to: string) => `Earlier you wrote “${from}”. Now you wrote “${to}”. Is “${to}” correct? Reply yes or no.`,
   changed: (from: string, to: string) => `I changed “${from}” to “${to}”, as you said.`,
+  scope: (from: string) => `This is the rule for flights within, to or from India since ${from}.`,
+  askDate: "What date was the flight? I’ll put it in the letter.",
+  askCancelled: "Did the airline cancel the flight itself? Reply yes or no.",
+  maybe: "The rule I have is for a flight the airline has already cancelled. If yours has not been cancelled, nothing is due under it yet. Check the flight’s status on the airline’s own website or app, and tell me here if it is cancelled.",
+  delay: "A delay is not a cancellation, so the cancellation rule does not apply. Delays have their own rules, and I can’t explain those yet. If the airline later cancels the flight, tell me here.",
+  denied: "Being refused boarding is not a cancellation, so the cancellation rule does not apply. It has its own rules, and I can’t explain those yet.",
+  notFlight: "The rule I have is only for a cancelled flight, not for something else that was cancelled, such as a meal or a seat. If the flight itself was also cancelled, tell me here.",
+  outside: (route: string) => `The rule I have is for flights within, to or from India. As I understand it, this flight (${route}) neither started nor ended in India, so I can’t tell you what you are owed. If that is wrong, tell me where it started and ended.`,
+  askIndia: "The rule I have is for flights within, to or from India. Did this flight start or end in India? Reply yes or no.",
+  older: (from: string) => `The rule I have covers flights since ${from}. A different version applied before that, and I don’t have it, so I can’t tell you what you were owed then.`,
+  askWhen: (from: string) => `Which version of the rule applies depends on the dates, because the one I have started on ${from}. What date was the flight, and when were you told it was cancelled?`,
+  between: (from: string) => `You were told before ${from} and the flight was on or after it. The rule changed that day and does not say which of the two dates decides, so I can’t tell you which version applies.`,
+  foreign: (name: string) => `${name} may be a foreign airline. For those, the amount can follow the rules of the airline’s home country or the Indian rule, so I can’t tell you an amount. Ask the airline to say in writing which rule it uses and how much it will pay.`,
+  letterForeign: "Please provide either an alternate flight acceptable to me, or a full ticket refund plus the compensation due, and tell me in writing which rule you used for the amount.",
   toldTwoWeeks: "You were told at least two weeks before departure.",
   toldOneDay: "You were told at least 24 hours before departure.",
   toldLate: "You were not told at least 24 hours before departure.",
@@ -40,6 +54,7 @@ export const EN = {
   need: (items: string[]) => `To be exact, I need to know: ${items.join("; ")}.`,
   needNotice: "how long before departure the airline told you",
   needDuration: "how long the flight was meant to take",
+  needDate: "the date of the flight",
   needTicket: "whether the connecting flight was on the same ticket number",
   stepSend: "Send the complaint below to the airline. Fill in the parts in [brackets] first.",
   stepAsk: (items: string[]) => `Find out ${items.join(", and ")}. Then ask me again with these details.`,
@@ -64,6 +79,20 @@ export const HI: typeof EN = {
   whichProblem: (names) => `यह किस समस्या के बारे में है? नंबर लिखकर जवाब दें। ${names.map((name, i) => `${i + 1}: “${name}”`).join(". ")}. ${names.length + 1}: नई समस्या।`,
   whichFact: (from, to) => `पहले आपने लिखा था “${from}”। अब आपने लिखा है “${to}”। क्या “${to}” सही है? हाँ या नहीं लिखें।`,
   changed: (from, to) => `आपके कहने पर मैंने “${from}” को बदलकर “${to}” कर दिया है।`,
+  scope: (from) => `यह नियम ${from} से भारत के अंदर, भारत आने वाली या भारत से जाने वाली फ्लाइटों के लिए है।`,
+  askDate: "फ्लाइट किस तारीख की थी? मैं इसे पत्र में लिख दूँगा।",
+  askCancelled: "क्या एयरलाइन ने फ्लाइट ही रद्द की? हाँ या नहीं लिखें।",
+  maybe: "मेरे पास जो नियम है, वह उस फ्लाइट के लिए है जिसे एयरलाइन रद्द कर चुकी है। आपकी फ्लाइट अभी रद्द नहीं हुई है, तो इस नियम से अभी कुछ नहीं मिलता। फ्लाइट की स्थिति एयरलाइन की अपनी वेबसाइट या ऐप पर देखें, और रद्द हो जाए तो मुझे यहीं बताएँ।",
+  delay: "देरी होना फ्लाइट रद्द होना नहीं है, इसलिए रद्द होने वाला नियम लागू नहीं होता। देरी के अपने नियम हैं, जो मैं अभी नहीं बता सकता। एयरलाइन बाद में फ्लाइट रद्द कर दे तो मुझे यहीं बताएँ।",
+  denied: "बोर्डिंग से मना किया जाना फ्लाइट रद्द होना नहीं है, इसलिए रद्द होने वाला नियम लागू नहीं होता। इसके अपने नियम हैं, जो मैं अभी नहीं बता सकता।",
+  notFlight: "मेरे पास जो नियम है, वह सिर्फ़ रद्द हुई फ्लाइट के लिए है, खाने या सीट जैसी किसी और रद्द हुई चीज़ के लिए नहीं। अगर फ्लाइट भी रद्द हुई थी, तो मुझे यहीं बताएँ।",
+  outside: (route) => `मेरे पास जो नियम है, वह भारत के अंदर, भारत आने वाली या भारत से जाने वाली फ्लाइटों के लिए है। मेरी समझ से यह फ्लाइट (${route}) न भारत से चली, न भारत पहुँची, इसलिए मैं नहीं बता सकता कि आपको क्या मिलना चाहिए। अगर यह गलत है, तो बताएँ कि फ्लाइट कहाँ से कहाँ तक थी।`,
+  askIndia: "मेरे पास जो नियम है, वह भारत के अंदर, भारत आने वाली या भारत से जाने वाली फ्लाइटों के लिए है। क्या यह फ्लाइट भारत से चलनी थी या भारत पहुँचनी थी? हाँ या नहीं लिखें।",
+  older: (from) => `मेरे पास जो नियम है, वह ${from} से लागू है। उससे पहले दूसरा संस्करण लागू था, जो मेरे पास नहीं है, इसलिए मैं नहीं बता सकता कि तब आपको क्या मिलना चाहिए था।`,
+  askWhen: (from) => `कौन सा नियम लागू होगा, यह तारीखों पर निर्भर है, क्योंकि मेरे पास वाला नियम ${from} से शुरू हुआ। फ्लाइट किस तारीख की थी, और रद्द होने की बात आपको कब बताई गई?`,
+  between: (from) => `आपको ${from} से पहले बताया गया, और फ्लाइट उस दिन या उसके बाद की थी। नियम उसी दिन बदला, और उसमें नहीं लिखा कि इन दोनों में से कौन सी तारीख मानी जाएगी, इसलिए मैं नहीं बता सकता कि कौन सा संस्करण लागू है।`,
+  foreign: (name) => `${name} विदेशी एयरलाइन हो सकती है। ऐसी एयरलाइन की रकम उसके अपने देश के नियम से या भारतीय नियम से तय हो सकती है, इसलिए मैं रकम नहीं बता सकता। एयरलाइन से लिखित में पूछें कि वह कौन सा नियम मानती है और कितनी रकम देगी।`,
+  letterForeign: "कृपया या तो मेरी मंज़ूरी वाली दूसरी फ्लाइट दें, या टिकट का पूरा रिफंड और साथ में बनने वाला मुआवज़ा दें, और लिखित में बताएँ कि रकम किस नियम से तय की।",
   toldTwoWeeks: "आपको उड़ान से कम से कम दो हफ्ते पहले बताया गया था।",
   toldOneDay: "आपको उड़ान से कम से कम 24 घंटे पहले बताया गया था।",
   toldLate: "आपको उड़ान से कम से कम 24 घंटे पहले नहीं बताया गया था।",
@@ -81,6 +110,7 @@ export const HI: typeof EN = {
   need: (items) => `सही जवाब के लिए मुझे यह जानना है: ${items.join("; ")}।`,
   needNotice: "एयरलाइन ने उड़ान से कितने समय पहले बताया",
   needDuration: "फ्लाइट कितने समय की थी",
+  needDate: "फ्लाइट की तारीख",
   needTicket: "कनेक्टिंग फ्लाइट उसी टिकट नंबर पर थी या नहीं",
   stepSend: "नीचे दी गई शिकायत एयरलाइन को भेजें। पहले [ब्रैकेट] वाली जगहें भरें।",
   stepAsk: (items) => `पता करें: ${items.join(", और ")}। फिर यह जानकारी देकर मुझसे दोबारा पूछें।`,
@@ -105,6 +135,20 @@ export const BN: typeof EN = {
   whichProblem: (names) => `এটি কোন সমস্যার বিষয়ে? নম্বর লিখে উত্তর দিন। ${names.map((name, i) => `${i + 1}: “${name}”`).join(". ")}. ${names.length + 1}: নতুন সমস্যা।`,
   whichFact: (from, to) => `আগে আপনি লিখেছিলেন “${from}”। এখন লিখেছেন “${to}”। “${to}” কি ঠিক? হ্যাঁ বা না লিখুন।`,
   changed: (from, to) => `আপনার কথামতো “${from}” বদলে “${to}” করেছি।`,
+  scope: (from) => `এই নিয়ম ${from} থেকে ভারতের ভিতরের, ভারতে আসা বা ভারত থেকে যাওয়া ফ্লাইটের জন্য।`,
+  askDate: "ফ্লাইটটি কোন তারিখের ছিল? আমি চিঠিতে লিখে দেব।",
+  askCancelled: "এয়ারলাইন কি ফ্লাইটটাই বাতিল করেছে? হ্যাঁ বা না লিখুন।",
+  maybe: "আমার কাছে যে নিয়ম আছে, তা এয়ারলাইন আগেই বাতিল করেছে এমন ফ্লাইটের জন্য। আপনার ফ্লাইট এখনও বাতিল না হয়ে থাকলে, এই নিয়মে এখন কিছু পাওনা নেই। এয়ারলাইনের নিজের ওয়েবসাইট বা অ্যাপে ফ্লাইটের অবস্থা দেখুন, আর বাতিল হলে আমাকে এখানেই জানান।",
+  delay: "দেরি হওয়া মানে ফ্লাইট বাতিল হওয়া নয়, তাই বাতিলের নিয়ম খাটে না। দেরির আলাদা নিয়ম আছে, যা আমি এখনও বলতে পারি না। এয়ারলাইন পরে ফ্লাইটটি বাতিল করলে আমাকে এখানেই জানান।",
+  denied: "বোর্ডিং করতে না দেওয়া মানে ফ্লাইট বাতিল হওয়া নয়, তাই বাতিলের নিয়ম খাটে না। এর আলাদা নিয়ম আছে, যা আমি এখনও বলতে পারি না।",
+  notFlight: "আমার কাছে যে নিয়ম আছে, তা শুধু বাতিল হওয়া ফ্লাইটের জন্য, খাবার বা সিটের মতো অন্য কিছু বাতিল হলে নয়। ফ্লাইটটিও বাতিল হয়ে থাকলে আমাকে এখানেই জানান।",
+  outside: (route) => `আমার কাছে যে নিয়ম আছে, তা ভারতের ভিতরের, ভারতে আসা বা ভারত থেকে যাওয়া ফ্লাইটের জন্য। আমি যা বুঝেছি, এই ফ্লাইট (${route}) ভারত থেকে ছাড়েনি, ভারতে পৌঁছায়ওনি, তাই আপনার কী পাওনা তা আমি বলতে পারি না। এটি ভুল হলে, ফ্লাইটটি কোথা থেকে কোথায় ছিল তা জানান।`,
+  askIndia: "আমার কাছে যে নিয়ম আছে, তা ভারতের ভিতরের, ভারতে আসা বা ভারত থেকে যাওয়া ফ্লাইটের জন্য। এই ফ্লাইটটি কি ভারত থেকে ছাড়ার বা ভারতে পৌঁছানোর কথা ছিল? হ্যাঁ বা না লিখুন।",
+  older: (from) => `আমার কাছে যে নিয়ম আছে, তা ${from} থেকে চালু। তার আগে অন্য সংস্করণ চালু ছিল, যা আমার কাছে নেই, তাই তখন আপনার কী পাওনা ছিল তা আমি বলতে পারি না।`,
+  askWhen: (from) => `কোন নিয়ম খাটবে তা তারিখের উপর নির্ভর করে, কারণ আমার কাছে থাকা নিয়মটি ${from} থেকে শুরু। ফ্লাইটটি কোন তারিখের ছিল, আর বাতিলের কথা আপনাকে কবে জানানো হয়েছিল?`,
+  between: (from) => `আপনাকে ${from}-এর আগে জানানো হয়েছিল, আর ফ্লাইটটি ছিল সেই দিন বা তার পরে। নিয়মটি সেই দিনই বদলেছে, আর এই দুটি তারিখের কোনটি ধরা হবে তা সেখানে লেখা নেই, তাই কোন সংস্করণ খাটবে তা আমি বলতে পারি না।`,
+  foreign: (name) => `${name} বিদেশি এয়ারলাইন হতে পারে। সেক্ষেত্রে টাকার পরিমাণ এয়ারলাইনের নিজের দেশের নিয়মে বা ভারতীয় নিয়মে ঠিক হতে পারে, তাই আমি পরিমাণ বলতে পারি না। এয়ারলাইনের কাছে লিখিতভাবে জানতে চান তারা কোন নিয়ম মানে আর কত টাকা দেবে।`,
+  letterForeign: "অনুগ্রহ করে হয় আমার পছন্দমতো অন্য ফ্লাইট দিন, নয়তো টিকিটের পুরো রিফান্ড এবং সঙ্গে প্রাপ্য ক্ষতিপূরণ দিন, আর কোন নিয়মে পরিমাণ ঠিক করেছেন তা লিখিতভাবে জানান।",
   toldTwoWeeks: "আপনাকে ফ্লাইট ছাড়ার অন্তত দুই সপ্তাহ আগে জানানো হয়েছিল।",
   toldOneDay: "আপনাকে ফ্লাইট ছাড়ার অন্তত 24 ঘণ্টা আগে জানানো হয়েছিল।",
   toldLate: "আপনাকে ফ্লাইট ছাড়ার অন্তত 24 ঘণ্টা আগে জানানো হয়নি।",
@@ -122,6 +166,7 @@ export const BN: typeof EN = {
   need: (items) => `ঠিক উত্তর দিতে আমার জানা দরকার: ${items.join("; ")}।`,
   needNotice: "ফ্লাইট ছাড়ার কত আগে এয়ারলাইন আপনাকে জানিয়েছে",
   needDuration: "ফ্লাইটটি কত সময়ের ছিল",
+  needDate: "ফ্লাইটের তারিখ",
   needTicket: "কানেক্টিং ফ্লাইটটি একই টিকিট নম্বরে ছিল কি না",
   stepSend: "নিচের অভিযোগটি এয়ারলাইনকে পাঠান। আগে [ব্র্যাকেট]-এর জায়গাগুলি পূরণ করুন।",
   stepAsk: (items) => `জেনে নিন: ${items.join(", এবং ")}। তারপর এই তথ্য দিয়ে আমাকে আবার জিজ্ঞাসা করুন।`,
@@ -142,10 +187,11 @@ export const BN: typeof EN = {
 
 // ---------- The rule: paragraphs 3.3.1 to 3.3.4 ----------
 
-type Booking = { flightNumber?: string; pnr?: string };
+type Booking = { flightNumber?: string; pnr?: string; date?: string; airline?: string };
 const FLIGHT_NUMBER = /\[(flight number|फ्लाइट नंबर|ফ্লাইট নম্বর)\]/;
-export const fillIn = (letter: string, { flightNumber, pnr }: Booking) =>
-  letter.replace(FLIGHT_NUMBER, (blank) => flightNumber ?? blank).replace("[PNR]", pnr ?? "[PNR]");
+const DATE = /\[(date|तारीख|তারিখ)\]/;
+export const fillIn = (letter: string, { flightNumber, pnr, date }: Booking) =>
+  letter.replace(FLIGHT_NUMBER, (blank) => flightNumber ?? blank).replace("[PNR]", () => pnr ?? "[PNR]").replace(DATE, (blank) => date ?? blank);
 
 // Other languages get English rather than an unchecked translation.
 export const languageOf = (code: unknown) => (code === "hi-IN" ? "hi" : code === "bn-IN" ? "bn" : "en");
@@ -154,15 +200,17 @@ export const WORDS = { en: EN, hi: HI, bn: BN };
 export type Lang = keyof typeof WORDS;
 
 // `details` fills in what the person has already said about the booking.
-export function buildAnswer(facts: Facts, lang: Lang, details: Booking = {}) {
+// `condition` says what the answer takes for granted, when the person has not said it.
+export function buildAnswer(facts: Facts, lang: Lang, details: Booking = {}, condition?: string) {
   const t = WORDS[lang];
-  const cap = facts.cap && CAPS[lang](facts.cap);
+  const cap = !facts.foreign && facts.cap && CAPS[lang](facts.cap); // 3.6.1: no amount for a foreign airline
   const missedSameTicket = facts.missedConnection && facts.sameTicket === true;
 
   const owed: string[] = [];
   const letter: string[] = [fillIn(t.letterStart, details)];
   const missing: string[] = [];
-  const { choice, late, noContact, extraordinary } = RULE.paragraphs;
+  const { choice, late, noContact, extraordinary, foreign } = RULE.paragraphs;
+  const amount = facts.foreign ? t.foreign(details.airline ?? "") : cap ? t.amount(cap) : t.amountUnknown;
   let paragraphs: string[];
 
   if (facts.contactMissing || facts.extraordinary) {
@@ -182,10 +230,10 @@ export function buildAnswer(facts: Facts, lang: Lang, details: Booking = {}) {
       owed.push(t.missed);
       letter.push(t.letterMissed);
     }
-    owed.push(t.compensation, cap ? t.amount(cap) : t.amountUnknown, t.exceptions);
-    letter.push(cap ? t.letterCompensation(cap) : t.letterCompensationUnknown);
-    if (!cap) missing.push(t.needDuration);
-    paragraphs = [late, noContact, extraordinary];
+    owed.push(t.compensation, amount, t.exceptions);
+    letter.push(facts.foreign ? t.letterForeign : cap ? t.letterCompensation(cap) : t.letterCompensationUnknown);
+    if (!cap && !facts.foreign) missing.push(t.needDuration);
+    paragraphs = [late, noContact, extraordinary, ...(facts.foreign ? [foreign] : [])];
   } else {
     // 3.3.1: alternate flight or refund. 3.3.2 is only mentioned as a possibility.
     const askTicket = facts.missedConnection && facts.sameTicket === null;
@@ -204,15 +252,18 @@ export function buildAnswer(facts: Facts, lang: Lang, details: Booking = {}) {
     }
     const compensationPossible = !facts.notice || askTicket;
     if (compensationPossible) {
-      if (cap) owed.push(t.amount(cap));
+      if (cap || facts.foreign) owed.push(amount);
       else missing.push(t.needDuration);
       owed.push(t.exceptions);
       letter.push(t.letterConfirm);
     }
-    paragraphs = compensationPossible ? [choice, late, noContact, extraordinary] : [choice];
+    paragraphs = compensationPossible ? [choice, late, noContact, extraordinary, ...(facts.foreign ? [foreign] : [])] : [choice];
   }
 
-  if (missing.length) owed.push(t.need(missing));
+  if (condition) owed.push(condition);
+  // The date changes nothing the steps tell them to find out, only what the letter still lacks.
+  const need = details.date ? missing : [...missing, t.needDate];
+  if (need.length) owed.push(t.need(need));
   const requests = letter.slice(1); // what the letter says after its opening
   letter.push(t.letterEnd(paragraphs.join(", ")));
   const answer = {

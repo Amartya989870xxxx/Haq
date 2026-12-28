@@ -26,6 +26,8 @@ const SAME = { case: "1", problemQuote: null, happened: "not_said", wants: "noth
 const says = (status, statusQuote, more = {}) => ({ ...SAME, status, statusQuote, ...more });
 const wants = (what, more = {}) => ({ ...SAME, wants: what, ...more });
 
+// The model also labels what happened. Unless a test gives the label, it follows cancelledBy.
+const labelled = (reply) => ({ event: reply.cancelledBy === "airline" ? "flight_cancelled" : null, ...reply });
 function chat(languageCode = "en-IN") {
   let conversation = newConversation();
   let n = 0;
@@ -33,7 +35,7 @@ function chat(languageCode = "en-IN") {
     globalThis.fetch = async (_url, init) => {
       calls++;
       const isUnderstanding = JSON.parse(init.body).messages[0].content.includes('"happened"');
-      return Response.json({ choices: [{ message: { content: JSON.stringify(isUnderstanding ? about : { cancelledBy: null, ...quotes }) } }] });
+      return Response.json({ choices: [{ message: { content: JSON.stringify(isUnderstanding ? about : labelled({ cancelledBy: null, ...quotes })) } }] });
     };
     const body = JSON.stringify({ question, languageCode, history: previousMessages(conversation, id), taken: takenCases(conversation, id) });
     const res = await POST(new Request("http://test/api/answer", { method: "POST", body }));

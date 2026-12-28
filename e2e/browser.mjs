@@ -66,8 +66,16 @@ export async function open({ width, height = 740, reducedMotion = false }) {
       await until(`!window.leaving && document.readyState === 'complete' && ${ready}`, `${path} to open`);
     },
     // A real mouse click at the middle of a visible element, so anything covering it would show.
+    // The page may still be scrolling to a new answer, so it waits until the element stops moving.
     async click(find) {
-      const at = await js(`(() => { const e = ${find}; if (!e) return null; e.scrollIntoView({ block: "nearest", behavior: "instant" }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      const place = () => js(`(() => { const e = ${find}; if (!e) return null; e.scrollIntoView({ block: "nearest", behavior: "instant" }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      let at = await place();
+      for (let still = 0, tries = 0; at && still < 3 && tries < 40; tries++) {
+        await sleep(40);
+        const now = await place();
+        still = now && now.x === at.x && now.y === at.y ? still + 1 : 0;
+        at = now;
+      }
       if (!at) throw new Error(`nothing to click: ${find}`);
       for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, ...at, button: "left", clickCount: 1 });
       await sleep(120);

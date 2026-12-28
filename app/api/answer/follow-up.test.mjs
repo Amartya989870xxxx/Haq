@@ -22,11 +22,13 @@ afterEach(() => {
 const SAME = { case: "1", problemQuote: null, happened: "not_said", wants: "nothing_specific", status: "not_said", statusQuote: null };
 const another = (question, happened) => ({ ...SAME, case: "new", problemQuote: question, happened });
 
+// The model also labels what happened. Unless a test gives the label, it follows cancelledBy.
+const labelled = (reply) => ({ event: reply.cancelledBy === "airline" ? "flight_cancelled" : null, ...reply });
 async function post(question, history, quotes, about = SAME) {
   globalThis.fetch = async (_url, init) => {
     const { messages } = JSON.parse(init.body);
     sent.push(messages);
-    const reply = messages[0].content.includes('"happened"') ? about : { cancelledBy: null, ...quotes };
+    const reply = messages[0].content.includes('"happened"') ? about : labelled({ cancelledBy: null, ...quotes });
     return Response.json({ choices: [{ message: { content: typeof reply === "string" ? reply : JSON.stringify(reply) } }] });
   };
   const res = await POST(new Request("http://test/api/answer", { method: "POST", body: JSON.stringify({ question, history, languageCode: "en-IN" }) }));
@@ -52,7 +54,9 @@ const amounts = (a) => [...new Set((a.owed ?? a.reply?.letter?.text)?.match(/₹
 test("details given one message at a time add up", async () => {
   const a = await talk(["My flight was cancelled", { cancelledBy: "airline" }], ["It was a 5 hrs flight", { durationQuote: "5 hrs flight" }], ["they told me 2 hours before", { noticeQuote: "2 hours before" }]);
   assert.deepEqual(amounts(a), ["₹10,000"]);
-  assert.doesNotMatch(a.owed, /I need to know/);
+  assert.match(a.owed, /I need to know: the date of the flight\.$/, "only the date is left");
+  const b = await talk(["My flight on 20 December was cancelled", { cancelledBy: "airline", flightDateQuote: "20 December" }], ["It was a 5 hrs flight", { durationQuote: "5 hrs flight" }], ["they told me 2 hours before", { noticeQuote: "2 hours before" }]);
+  assert.doesNotMatch(b.owed, /I need to know/);
 });
 
 test("a correction wins, and still wins in later messages", async () => {

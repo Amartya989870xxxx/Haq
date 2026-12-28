@@ -122,7 +122,7 @@ export function previousMessages(conversation: Conversation, turnId: string): En
       ...Object.keys(readDetails(question)),
       ...[status, reached].filter((word) => word !== "not_said"),
     ];
-    if (record.asks) replies.push(i, i + 1);
+    if (record.asks && record.asks !== "date") replies.push(i, i + 1); // a date is kept as a fact below
     if (record.settles) for (let at = i; at === i || entries[at]?.record?.asked; at--) replies.push(at);
     else if (!Object.keys(record.quotes).length) replies.push(i); // a plain yes or no
     for (const key of ["", ...said].map((name) => `${record.case} ${name}`)) {

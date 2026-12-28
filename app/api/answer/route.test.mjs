@@ -20,12 +20,14 @@ afterEach(() => {
   console.error = realError;
 });
 
+// The model also labels what happened. Unless a test gives the label, it follows cancelledBy.
+const labelled = (reply) => ({ event: reply.cancelledBy === "airline" ? "flight_cancelled" : null, ...reply });
 // Each reply is an object of model output, or a raw string for a broken reply.
 async function ask(question, replies, languageCode = "en-IN") {
   const queue = [replies].flat();
   globalThis.fetch = async () => {
     const reply = queue[Math.min(calls++, queue.length - 1)];
-    const content = typeof reply === "string" ? reply : JSON.stringify({ cancelledBy: "airline", ...reply });
+    const content = typeof reply === "string" ? reply : JSON.stringify(labelled({ cancelledBy: "airline", ...reply }));
     return Response.json({ choices: [{ message: { content } }] });
   };
   const res = await POST(

@@ -66,7 +66,7 @@ test("a message that failed stays, says so, and can still be sent after others",
     await page.go("/app");
     await page.click(button("English"));
     await (await say(page, FIRST))();
-    await say(page, "The busy line one");
+    await say(page, "The busy line at the airport");
     await page.until(alert, "the failure");
     assert.match(await page.js(`${alert}.innerText`), /Your message is saved, but it is not part of your case yet\.[\s\S]*Try again/);
     await sleep(700);
@@ -75,7 +75,7 @@ test("a message that failed stays, says so, and can still be sent after others",
     assert.ok(await page.js(`!!${alert}`), "it is still there");
     await page.click(button("Try again", alert));
     await page.until(`!${alert} && document.querySelectorAll('main article').length === 3`, "the answer at last");
-    assert.deepEqual(await questions(page), [FIRST, "The busy line one", "The letter please"]);
+    assert.deepEqual(await questions(page), [FIRST, "The busy line at the airport", "The letter please"]);
   } finally {
     await page.close();
   }

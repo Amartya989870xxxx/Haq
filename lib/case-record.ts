@@ -2,8 +2,12 @@
 // sends it back; the server checks it here and then works everything out again from the person's
 // own words (see case.ts). It never holds a right, an amount, a contact or an outcome.
 
-export const QUOTES = ["cancelQuote", "cancelledBy", "noticeQuote", "durationQuote", "missedConnectionQuote", "sameTicketQuote", "contactQuote", "causeQuote"];
+export const QUOTES = ["cancelQuote", "cancelledBy", "noticeQuote", "durationQuote", "missedConnectionQuote", "sameTicketQuote", "contactQuote", "causeQuote", "event", "cancelledThing", "flightDateQuote", "toldDateQuote", "fromQuote", "toQuote", "airlineQuote", "acceptedQuote"];
 export type Quotes = Record<string, string | null>;
+
+// `event` is not a quote but one of these labels, for the message read by itself. facts.ts checks it
+// against the words. Records from before it existed do not have it.
+export const EVENTS = ["flight_cancelled", "flight_may_be_cancelled", "flight_delayed", "boarding_denied", "passenger_cancelled", "something_else_cancelled", "other_problem"];
 
 // The model's reading of a message. Only these words are possible, and none of them decides a right.
 export const HAPPENED = ["cancellation", "delay", "denied_boarding", "other", "not_said"] as const;
@@ -23,7 +27,7 @@ export type Understanding = {
 };
 
 // What Haq asked the person in its reply. The next message is read as the answer to it.
-export const ASKS = ["airline", "complained"] as const;
+export const ASKS = ["airline", "complained", "cancelled", "india", "date"] as const;
 
 export type CaseRecord = {
   quotes: Quotes; // words the model pointed at. Checked against the message every time they are used.
@@ -32,6 +36,7 @@ export type CaseRecord = {
   settles?: true; // this message is the answer to that question
   understanding?: Understanding;
   asks?: (typeof ASKS)[number];
+  on?: string; // the day this server read the message. What "yesterday" in it means
 };
 
 // One earlier message. `record` is null when Haq never managed to read it.
@@ -61,8 +66,9 @@ export function isQuotes(value: unknown): value is Quotes {
 }
 
 export function isRecord(value: unknown): value is CaseRecord {
-  if (!isObject(value) || !only(value, ["quotes", "case", "asked", "settles", "understanding", "asks"]) || !isQuotes(value.quotes)) return false;
+  if (!isObject(value) || !only(value, ["quotes", "case", "asked", "settles", "understanding", "asks", "on"]) || !isQuotes(value.quotes)) return false;
   if (value.case !== null && !(Number.isInteger(value.case) && (value.case as number) >= 1 && (value.case as number) <= MAX_CASES)) return false;
+  if (value.on !== undefined && !(typeof value.on === "string" && /^\d{4}-\d\d-\d\d$/.test(value.on) && !Number.isNaN(Date.parse(value.on)))) return false;
   if ([value.asked, value.settles].some((mark) => mark !== undefined && mark !== true)) return false;
   if (value.asks !== undefined && (!ASKS.includes(value.asks as never) || value.case === null)) return false;
   return value.understanding === undefined || isUnderstanding(value.understanding);

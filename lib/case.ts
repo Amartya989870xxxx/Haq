@@ -8,15 +8,18 @@
 // A different value never replaces an established fact by itself. Either the person says it is a
 // correction, or Haq asks.
 import { isEntry, MAX_ENTRIES, type CaseRecord, type Entry, type Quotes, type Understanding } from "./case-record.ts";
-import { CANCEL, findQuotes, FLIGHT, isAirlineCancellation, MISSED, NEGATION, normalize, NOT_CANCELLED, readFacts, TRAIN, type Facts } from "./facts.ts";
-import { readDetails, type DetailKey } from "./details.ts";
+import { addDays, readDate, sameDate, spanOf, type Span } from "./dates.ts";
+import { isForeign, readDetails, type DetailKey } from "./details.ts";
+import { CANCEL, findQuotes, FLIGHT, MISSED, NEGATION, normalize, readAccepted, readEvent, readFacts, TRAIN, type Event, type Facts } from "./facts.ts";
+import { isAbroad, isInIndia } from "./places.ts";
 import { STAGES, type Stage } from "./register/contacts.ts";
 import { reachedIn, type Reading } from "./understand.ts";
 
 type Value = string | boolean;
 export type Known = { value: Value; quote: string };
-export type FactKey = "cancelled" | "notice" | "cap" | "missedConnection" | "sameTicket" | "contactMissing" | "extraordinary";
-export const DETAILS = new Set<string>(["airline", "flightNumber", "pnr", "date"]);
+// `india`: the flight starts or ends in India. `accepted`: they took the flight the airline gave instead.
+export type FactKey = "cancelled" | "notice" | "cap" | "missedConnection" | "sameTicket" | "contactMissing" | "extraordinary" | "flightDate" | "india" | "accepted";
+export const DETAILS = new Set<string>(["airline", "flightNumber", "pnr"]);
 export type Change = { fact: FactKey | DetailKey; from: Known; to: Known; how: "corrected" | "confirmed" };
 export type Pending = { fact: FactKey; from: Known; to: Known };
 
@@ -26,6 +29,10 @@ export type Case = {
   opening: string; // the original grievance, in the person's words
   facts: Partial<Record<FactKey, Known>>;
   details: Partial<Record<DetailKey, Known>>;
+  event: Event; // what happened, from the last message that says. Only used when no flight was cancelled
+  places: { from: string | null; to: string | null }; // in the person's words
+  told: Span | null; // when they were told of the cancellation
+  foreign: string | null; // the airline's name, when it is not known to be Indian
   unsure: { fact: DetailKey | FactKey; quotes: string[] }[]; // details said in two ways
   changes: Change[];
   pending: Pending[]; // two values, and the person has not said which is right
@@ -120,7 +127,7 @@ const shorten = (text: string, most = 90) => {
   return words.length <= most ? words : `${words.slice(0, words.lastIndexOf(" ", most) > 0 ? words.lastIndexOf(" ", most) : most)}…`;
 };
 
-function readEntry({ question, record }: Entry): Partial<Record<FactKey, Known>> {
+function readEntry({ question, record }: Entry, corrects = false): Partial<Record<FactKey, Known>> {
   if (!record) return {};
   const { quotes } = record;
   const facts = readFacts(question, quotes);
@@ -129,8 +136,11 @@ function readEntry({ question, record }: Entry): Partial<Record<FactKey, Known>>
   const add = (fact: FactKey, value: Value | null, quote: string | null) => {
     if (value !== null && quote) known[fact] = { value, quote };
   };
-  const byAirline = isAirlineCancellation(question, quotes);
-  const notAirline = quotes.cancelledBy === "passenger" || NOT_CANCELLED.test(normalize(question));
+  const event = readEvent(question, quotes);
+  const byAirline = event === "cancelled";
+  // "Sorry, it was only delayed" takes the cancellation back. A delay by itself does not: a flight
+  // can be delayed first and cancelled later.
+  const notAirline = event === "passenger" || event === "not" || (corrects && (event === "delay" || event === "denied" || event === "maybe" || event === "other"));
   add("cancelled", byAirline ? "airline" : notAirline ? "not" : null, said("cancelQuote") ?? shorten(question));
   add("notice", facts.notice, said("noticeQuote"));
   add("cap", facts.cap, said("durationQuote"));
@@ -139,6 +149,10 @@ function readEntry({ question, record }: Entry): Partial<Record<FactKey, Known>>
   add("sameTicket", facts.sameTicket, said("sameTicketQuote"));
   add("contactMissing", facts.contactMissing, said("contactQuote"));
   add("extraordinary", facts.extraordinary, said("causeQuote"));
+  add("accepted", readAccepted(question, quotes), said("acceptedQuote"));
+  // The same words cannot say both how long before and on which day.
+  const date = quotes.flightDateQuote !== quotes.noticeQuote && said("flightDateQuote") ? readDate(quotes.flightDateQuote!, record.on) : null;
+  add("flightDate", date?.value ?? null, date?.quote ?? null);
   return known;
 }
 
@@ -152,11 +166,12 @@ const digits = (text: string) => normalize(text).match(/\d+/g)?.join() ?? "";
 // ---------- Rebuilding a problem ----------
 
 const SAYS_YES = /^(yes|yeah|yep|haan|haa|ha|ji|hyan)\b|^(हाँ|हां|जी|হ্যাঁ|হ্যা|জি)(?=[\s,।.!]|$)/u;
+const YES_OR_NO = new Set<unknown>(["complained", "cancelled", "india"]);
 const STEPS = ["not_said", "airline", "nodal", "appellate", "airsewa"]; // the step each one is
 
 export function buildCase(all: Entry[], id: number): Case {
   const entries = all.filter(({ record }) => record?.case === id);
-  const built: Case = { id, entries, opening: entries[0]?.question ?? "", facts: {}, details: {}, unsure: [], changes: [], pending: [], status: "not_said", complained: null, reported: false, outcome: null, stage: "first", resolved: false, airline: null, otherAirline: false, now: NOTHING, open: null, kept: null };
+  const built: Case = { id, entries, opening: entries[0]?.question ?? "", facts: {}, details: {}, unsure: [], event: null, places: { from: null, to: null }, told: null, foreign: null, changes: [], pending: [], status: "not_said", complained: null, reported: false, outcome: null, stage: "first", resolved: false, airline: null, otherAirline: false, now: NOTHING, open: null, kept: null };
   const { facts, details, changes } = built;
   let tried = 0; // the furthest step they have written to: 1 is the airline itself, 4 is AirSewa
   let failed = 0; // the furthest step that did not solve it
@@ -173,13 +188,22 @@ export function buildCase(all: Entry[], id: number): Case {
     if (entry.record?.settles) continue;
 
     // A plain yes or no answers the question Haq asked last. What they wanted before it still stands.
-    const reply = built.pending.length || asked === "complained" ? readYesNo(entry.question) : null;
+    const reply = built.pending.length || YES_OR_NO.has(asked) ? readYesNo(entry.question) : null;
     if (reply && built.pending.length) {
       const change = built.pending.shift()!;
       if (reply === "yes") {
         facts[change.fact] = change.to;
         changes.push({ ...change, how: "confirmed" });
       } else built.kept = change;
+      continue;
+    }
+    if (reply && asked === "cancelled") {
+      facts.cancelled = { value: reply === "yes" ? "airline" : "not", quote: shorten(entry.question) };
+      built.event = reply === "yes" ? "cancelled" : "not";
+      continue;
+    }
+    if (reply && asked === "india") {
+      facts.india = { value: reply === "yes", quote: [built.places.from, built.places.to].filter(Boolean).join(" – ") || shorten(entry.question) };
       continue;
     }
     if (reply) {
@@ -189,13 +213,33 @@ export function buildCase(all: Entry[], id: number): Case {
       continue;
     }
 
-    for (const [key, to] of Object.entries(readEntry(entry))) {
+    const quotes = entry.record?.quotes ?? {};
+    const quoted = (key: string) => (findQuotes(text, quotes[key]).length ? shorten(quotes[key]!, 40) : null);
+    built.event = readEvent(entry.question, quotes) ?? built.event;
+    built.told = (quoted("toldDateQuote") && spanOf(readDate(quotes.toldDateQuote!, entry.record?.on)?.value ?? "--")) || built.told;
+    const found = readEntry(entry, corrects);
+    const [from, to] = [quoted("fromQuote"), quoted("toQuote")];
+    if (from || to) {
+      // A new pair of places replaces the old one. One place alone joins the one already known.
+      built.places = from && to ? { from, to } : { from: from ?? built.places.from, to: to ?? built.places.to };
+      const route = Object.values(built.places).filter((place) => place !== null);
+      const inIndia = route.some(isInIndia);
+      // One end in India is enough. A flight never touches India only if both ends are known to be
+      // abroad. With any other name Haq does not guess: it asks.
+      if (inIndia || (route.length === 2 && route.every(isAbroad))) found.india = { value: inIndia, quote: route.join(" – ") };
+    }
+
+    for (const [key, to] of Object.entries(found)) {
       const fact = key as FactKey;
       const from = facts[fact];
       const waiting = built.pending.find((item) => item.fact === fact);
       const settle = () => (built.pending = built.pending.filter((item) => item !== waiting));
+      const same = fact === "flightDate" && from ? sameDate(from.value as string, to.value as string) : null;
       if (!from) facts[fact] = to;
-      else if (from.value === to.value) {
+      else if (same) {
+        settle();
+        if (same !== from.value) facts[fact] = { ...to, value: same };
+      } else if (from.value === to.value) {
         // The rule treats 3 and 4 hours alike, so there is nothing to ask. The record still shows it.
         settle();
         if (!OTHER_NUMBER.has(fact) || digits(from.quote) === digits(to.quote)) continue;
@@ -215,7 +259,7 @@ export function buildCase(all: Entry[], id: number): Case {
       }
     }
 
-    const said = readDetails(entry.question);
+    const said = readDetails(entry.question, quotes.airlineQuote);
     if (asked === "airline" && said.airline) built.unsure = built.unsure.filter(({ fact }) => fact !== "airline");
     for (const [key, to] of Object.entries(said)) {
       const fact = key as DetailKey;
@@ -255,11 +299,15 @@ export function buildCase(all: Entry[], id: number): Case {
     if (said.airline) built.otherAirline = false;
     else if (asked === "airline" && isEmpty && !Object.values(entry.record?.quotes ?? {}).some(Boolean)) built.otherAirline = true;
     // An answer to Haq's own question goes back to what they had asked for.
-    built.now = asked && (isEmpty || (asked === "complained" && built.complained && now.wants === "nothing_specific")) ? before : now;
+    built.now = asked && (asked !== "date" || found.flightDate) && (isEmpty || (asked === "complained" && built.complained && now.wants === "nothing_specific")) ? before : now;
   }
   built.stage = STAGES[Math.min(Math.max(failed, tried - 1), STAGES.length - 1)];
   const airline = built.unsure.some(({ fact }) => fact === "airline") ? null : details.airline?.value;
-  built.airline = typeof airline === "string" ? airline : null;
+  // Haq has contacts only for the airlines in its register.
+  const known = typeof airline === "string" && !airline.includes(":");
+  built.airline = known ? airline : null;
+  if (airline && !known) built.otherAirline = true;
+  built.foreign = isForeign(airline) ? details.airline!.quote : null;
   return built;
 }
 
@@ -269,7 +317,7 @@ export const isCovered = ({ facts }: Case) => facts.cancelled?.value === "airlin
 export const openQuestion = (it: Case) => (isCovered(it) || it.pending[0]?.fact === "cancelled" ? it.pending[0] : undefined);
 
 // What the rule needs, in the form it has always used.
-export function factsOf({ facts }: Case): Facts {
+export function factsOf({ facts, foreign }: Case): Facts {
   return {
     notice: (facts.notice?.value ?? null) as Facts["notice"],
     cap: (facts.cap?.value ?? null) as Facts["cap"],
@@ -277,7 +325,19 @@ export function factsOf({ facts }: Case): Facts {
     sameTicket: (facts.sameTicket?.value ?? null) as Facts["sameTicket"],
     contactMissing: facts.contactMissing?.value === true,
     extraordinary: facts.extraordinary?.value === true,
+    ...(foreign && { foreign: true }),
   };
+}
+
+// The days the event may have happened on: from being told to the flight itself. The rule does not
+// say which of the two decides, so ruleFor() needs both inside one version. null: no date is known.
+const NOTICE_DAYS: Record<string, number> = { late: 1, oneDay: 14 };
+const BOOKED_AHEAD = 365; // airlines sell tickets about a year ahead
+export function eventSpan({ facts, told }: Case): Span | null {
+  const flight = spanOf((facts.flightDate?.value as string | undefined) ?? "--");
+  if (!flight) return told && [told[0], addDays(told[1], BOOKED_AHEAD)];
+  const earliest = told ? told[0] : addDays(flight[0], -(NOTICE_DAYS[String(facts.notice?.value)] ?? BOOKED_AHEAD));
+  return [earliest < flight[0] ? earliest : flight[0], flight[1]];
 }
 
 // ---------- Which problem a new message belongs to ----------
@@ -290,7 +350,8 @@ export function isOtherTransport(question: string) {
 
 // Going back to another problem needs a word that belongs to that one alone, such as "landlord"
 // or the airline. "What about the other one?" fits any of them, so Haq asks.
-const wordsOf = (text: string) => normalize(text).match(/[\p{L}\p{M}\p{N}]{3,}/gu) ?? [];
+const COMMON = /^(what|about|other|one|that|this|these|those|the|and|but|was|were|has|have|had|for|with|from|they|them|their|you|your|not|did|does|how|who|when|where|why|which|will|can|now|please|problem|happened|case|issue|still|again|है|हैं|था|थी|का|की|के|को|से|में|ने|और|नहीं|मेरा|मेरी|मेरे|क्या|हुआ|रहा|रही|hai|tha|thi|mera|meri|mere|kya|hua|raha|rahi|nahi|aur|আমার|কী|কি|হয়েছে|না|এর)$/u;
+const wordsOf = (text: string) => (normalize(text).match(/[\p{L}\p{M}\p{N}]{3,}/gu) ?? []).filter((word) => !COMMON.test(word));
 function namesCase(question: string, id: number, entries: Entry[]) {
   const about = (one: number) => {
     const { opening, details } = buildCase(entries, one);
@@ -301,27 +362,58 @@ function namesCase(question: string, id: number, entries: Entry[]) {
   return wordsOf(question).some((word) => own.has(word));
 }
 
+// "The other one", "that problem", "दूसरे वाले": points at a problem without saying which.
+const POINTS = /\b(other|second|first|third|last|previous|earlier|old|that|another) (one|thing|problem|case|issue|matter|complaint|grievance)s?\b|(दूसर|पहल|पिछल|उस|उसी)[\p{L}\p{M}]* (वाल|समस्या|मामल|मामला|केस|शिकायत|दिक्कत|परेशानी)|\b(doosr|dusr|pehl|pahl|pichl|us)\w* (wal|vaal|val|problem|samasya|mamla|mamle|case|shikayat|dikkat)|(অন্য|আগের|দ্বিতীয়|প্রথম|সেই|ওই) ?(টা|টি|সমস্যা|বিষয়|কেস|অভিযোগ|ব্যাপার)/u;
+// Words about travel or about the claim itself, which tie a message to a flight problem.
+const TRAVEL = /airport|airline|airways|boarding|luggage|baggage|\bpnr\b|ticket|terminal|check-?in|departure|\bowed?\b|\bclaim|\brights?\b|refund|compensation|connecting|air ?sewa|nodal|appellate|एयरपोर्ट|हवाई|टिकट|सामान|रिफंड|मुआवज|नोडल|বিমানবন্দর|এয়ারপোর্ট|টিকিট|রিফান্ড|ক্ষতিপূরণ|নোডাল/u;
+const isAboutFlight = (it: Case) => isCovered(it) || (it.event !== null && it.event !== "unrelated") || it.entries.some(({ question }) => FLIGHT.test(normalize(question)));
+
 // The model's label is only accepted when the rest of its reading, and the message, agree with it.
-// null means Haq has to ask.
-export function placeMessage(question: string, quotes: Quotes, { label, understanding: { happened } }: Reading, entries: Entry[], fresh: number): number | null {
+// null means Haq has to ask. Two readings are compared: `understanding`, made with the earlier
+// problems in view, and `quotes`, made from the new message alone.
+export function placeMessage(question: string, quotes: Quotes, { label, understanding }: Reading, entries: Entry[], fresh: number): number | null {
+  const { happened, wants, status } = understanding;
   if (isOtherTransport(question)) return fresh;
-  const cancelled = isAirlineCancellation(question, quotes);
+  const event = readEvent(question, quotes);
+  const cancelled = event === "cancelled";
+  const text = normalize(question);
   if (label === "unclear") return null;
   if (label === "new") return cancelled || happened !== "not_said" ? fresh : null;
-  if (label !== activeCase(entries) && !namesCase(question, label, entries)) return null;
+
+  const names = namesCase(question, label, entries);
+  if (!names && (label !== activeCase(entries) || (caseIds(entries).length > 1 && POINTS.test(text)))) return null;
   const target = buildCase(entries, label);
-  if (isCovered(target)) return happened === "not_said" || happened === "cancellation" ? label : null;
-  // The first mention of a cancelled flight does not belong in a problem about something else.
-  if (cancelled && !FLIGHT.test(normalize(target.entries.map((entry) => entry.question).join(" ")))) return fresh;
-  // The model says it is this problem and also that it describes one not listed. Only the
-  // person's own words for this problem settle that.
-  if (happened !== "not_said" && !namesCase(question, label, entries)) return null;
-  return label;
+  const details = readDetails(question, quotes.airlineQuote);
+  const isTravel = FLIGHT.test(text) || TRAVEL.test(text) || Object.keys(details).length > 0;
+
+  // Read by itself, this is about something other than a flight.
+  if (event === "unrelated" && isAboutFlight(target) && !isTravel && !names) {
+    const couldBeOther = caseIds(entries).some((id) => id !== label && !isAboutFlight(buildCase(entries, id)));
+    return couldBeOther || wants !== "nothing_specific" || status !== "not_said" ? null : fresh;
+  }
+  if (isCovered(target)) {
+    // Another cancelled flight of another airline is not this one.
+    const another = cancelled && !CORRECTS.test(text) && target.open !== "airline" && (["airline", "flightNumber"] as const).some((key) => details[key] && target.details[key] && details[key]!.value !== target.details[key]!.value);
+    if (another || (happened !== "not_said" && happened !== "cancellation")) return null;
+  } else {
+    // The first mention of a cancelled flight does not belong in a problem about something else.
+    if (cancelled && !isAboutFlight(target)) return fresh;
+    // The model says it is this problem and also that it describes one not listed. Only the
+    // person's own words for this problem settle that.
+    if (happened !== "not_said" && !names) return null;
+  }
+  // Something has to tie the message to the problem. The model's word alone does not.
+  const said = Object.entries(quotes).some(([key, quote]) => key !== "event" && key !== "cancelledBy" && findQuotes(text, quote).length > 0);
+  // With one problem there is nothing to mix up, and a question adds no facts to it.
+  const isPlainQuestion = event === null && caseIds(entries).length === 1 && /\?\s*$/.test(question);
+  const ties = names || said || (isTravel && isAboutFlight(target)) || wants !== "nothing_specific" || status !== "not_said" || CORRECTS.test(text) || wordsOf(question).length === 0 || isPlainQuestion;
+  return ties ? label : null;
 }
 
 // ---------- What the model is told ----------
 
 const RECENT = 6;
+const ASKED = { airline: "which airline it was", complained: "whether they had already complained to the airline", cancelled: "whether the airline cancelled the flight itself", india: "whether the flight started or ended in India", date: "the date of the flight" };
 const say = (text: string, most: number) => JSON.stringify(shorten(text, most));
 
 // Short however long the conversation is: every problem's original words and established facts,
@@ -335,11 +427,11 @@ export function describe(entries: Entry[]) {
       known.length ? `Already known: ${[...new Set(known)].join("; ")}` : "",
       it.unsure.length || it.pending.length ? `Said in two ways: ${[...it.unsure.map(({ quotes }) => quotes), ...it.pending.map(({ from, to }) => [from.quote, to.quote])].map((pair) => pair.map((quote) => say(quote, 60)).join(" or ")).join("; ")}` : "",
       it.status !== "not_said" ? `Status: ${it.status}` : "",
-      it.open === "airline" ? "The assistant has just asked which airline it was." : it.open === "complained" ? "The assistant has just asked whether they had already complained to the airline." : "",
+      it.open ? `The assistant has just asked ${ASKED[it.open]}.` : "",
       isCovered(it) ? "The assistant explained the rule, gave steps and wrote a complaint letter." : "The assistant could not answer it.",
     ].filter(Boolean).join("\n");
   });
-  const unplaced = entries.slice(0, -RECENT).filter(({ record }) => !record || record.asked).slice(-RECENT);
+  const unplaced = entries.slice(0, -RECENT).filter(({ record }) => !record || record.asked).slice(-3);
   const recent = [...unplaced, ...entries.slice(-RECENT)].map(({ question, record }) => `[${record?.case ? `problem ${record.case}` : record && !record.asked ? "small talk" : "not answered"}] ${say(question, 300)}`);
   return `${problems.join("\n\n")}\n\nLatest messages, oldest first:\n${recent.join("\n")}`;
 }

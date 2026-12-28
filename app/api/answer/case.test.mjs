@@ -25,12 +25,14 @@ afterEach(() => {
 const SAME = { case: "1", problemQuote: null, happened: "not_said", wants: "nothing_specific", status: "not_said", statusQuote: null };
 const isUnderstanding = (messages) => messages[0].content.includes('"happened"');
 
+// The model also labels what happened. Unless a test gives the label, it follows cancelledBy.
+const labelled = (reply) => ({ event: reply.cancelledBy === "airline" ? "flight_cancelled" : null, ...reply });
 // `read` maps a message to the quotes the model would find in it. `about` is the model's label.
 function fake(read, about = SAME) {
   globalThis.fetch = async (_url, init) => {
     const { messages } = JSON.parse(init.body);
     sent.push(messages);
-    const reply = isUnderstanding(messages) ? about : { cancelledBy: null, ...(typeof read === "function" ? read(messages[1].content) : read) };
+    const reply = isUnderstanding(messages) ? about : labelled({ cancelledBy: null, ...(typeof read === "function" ? read(messages[1].content) : read) });
     return Response.json({ choices: [{ message: { content: typeof reply === "string" ? reply : JSON.stringify(reply) } }] });
   };
 }

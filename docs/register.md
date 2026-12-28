@@ -34,6 +34,39 @@
 
 **Raise `version` whenever the rule, its amounts or its wording changes.** Earlier signatures then stop counting.
 
+## When the rule applies
+
+Before saying what is owed, Haq checks these in order (`stopFor` in `lib/reply.ts`). If one fails, it explains or asks, and writes no claim.
+
+| Check | From | If not clear |
+|---|---|---|
+| The airline has already cancelled the flight itself | 2.8 | Asks yes or no. The model's label and the person's words must agree (`readEvent`) |
+| The flight starts or ends in India | 1.1, 1.2 | Asks, unless both ends are in the list of places abroad. A name missing from both lists in `lib/places.ts` is never guessed |
+| The dates are inside one version of the rule | Effective date | Asks for the dates (`ruleFor`) |
+| The person has not accepted another flight | 3.3.2, "either" | Explains |
+
+A foreign airline gets the rule but no amount, because 3.6.1 allows its home country's rules or these amounts. If no route or date was given, the answer states them as a condition.
+
+**For the legal reviewer to decide.** These are Haq's readings, not the DGCA's words:
+
+1. After accepting an alternate flight, nothing more is claimed.
+2. When the cancellation and the flight fall on different sides of a rule change, Haq does not choose.
+3. A flight that neither starts nor ends in India is outside the rule, even with an Indian airline.
+4. Foreign airlines are held to 3.3.1 to 3.3.4, with only the amount left open.
+
+## Versions and dates
+
+`FLIGHT_RULES` lists every version Haq holds, with dates from `sources.ts`. The date of the event picks the version, not the date it was reported. An unsigned version is never replaced by an older one. To add a version, add its source and rule, then its own wording: until then Haq shows "waiting".
+
+Haq holds only Revision 4, in force since 15 February 2023. It does not answer for earlier flights.
+
+**1 January 2027**, checked on 28 December 2026. No change to the flight rule was found, so nothing was added.
+
+| Document | Starts | Applies to | In Haq |
+|---|---|---|---|
+| RBI/2026-27/167, banks' liability for fraudulent electronic transactions | Paragraph 3(2) | Transactions made on or after 1 January 2027, not complaints made after it | No: banking is not supported |
+| Consumer Protection (E-Commerce) (Amendment) Rules, 2026 | In force from 1 January 2027, from the government's press release (PIB 2308759). The Gazette text is still unread | Not known until the Gazette is read | No: online shopping is not supported |
+
 ## Contacts
 
 `first` is where a new complaint goes. Nodal officers and appellate authorities go in `later`, and must never be offered as a first step. When the first step is a website or chat, Haq gives no email address. `phone` is only for the first step, and a number listed beside an officer goes in `later.phones`.

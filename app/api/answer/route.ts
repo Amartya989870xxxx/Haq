@@ -1,9 +1,10 @@
 // Question text -> Sarvam 105B finds the passenger's own words -> code decides the answer.
 // The model only returns quotes. Code checks each quote against the question, reads the
 // facts from it, applies the DGCA rule and writes every sentence from fixed wording.
-import { MAX_CASES, MAX_LENGTH, QUOTES, type CaseRecord, type Entry, type Quotes } from "../../../lib/case-record.ts";
+import { EVENTS, MAX_CASES, MAX_LENGTH, QUOTES, type CaseRecord, type Entry, type Quotes } from "../../../lib/case-record.ts";
 import { activeCase, buildCase, choices, describe, factsOf, isAcknowledgement, isCovered, join, knownCases, nameOf, nextCase, openQuestion, parseHistory, placeMessage, readChoice, readYesNo, withoutLatest, type Case } from "../../../lib/case.ts";
 import { languageOf, WORDS } from "../../../lib/answer.ts";
+import { indiaToday, readOnlyDate } from "../../../lib/dates.ts";
 import { isOnlyAirline } from "../../../lib/details.ts";
 import { normalize, TIME_WORD } from "../../../lib/facts.ts";
 import { FLIGHT_CANCELLATION as RULE, mayAnswer } from "../../../lib/register/rules.ts";
@@ -30,6 +31,21 @@ Reply with only a JSON object with these keys:
 - "sameTicketQuote": the words saying whether the connecting flight was on the same ticket.
 - "contactQuote": the words saying whether they gave a phone number or email when booking.
 - "causeQuote": the words saying why the flight was cancelled.
+- "event": what happened, one of:
+  "flight_cancelled": the airline has already cancelled the flight itself.
+  "flight_may_be_cancelled": it has not been cancelled yet. The person fears it, has heard it, or asks whether it will be.
+  "flight_delayed": the flight was late or its time was changed, and it was not cancelled.
+  "boarding_denied": the flight went, but the person was not allowed on it, for example because it was overbooked.
+  "passenger_cancelled": the person cancelled, or wants to cancel, their own ticket.
+  "something_else_cancelled": something other than the flight was cancelled, such as a meal, a seat, a hotel or a train.
+  "other_problem": the message is about something that is not a flight, such as a phone, a shop, a bank or a landlord.
+  null if the message does not say what happened, for example when it only asks a question or adds a detail.
+- "cancelledThing": the words naming what was cancelled, such as "my flight" or "the meal".
+- "flightDateQuote": the words saying on which date the flight was due to leave. Not how long before departure the passenger was told.
+- "toldDateQuote": the words saying on which date the passenger was told of the cancellation.
+- "fromQuote": the place the cancelled flight starts from. "toQuote": the place it goes to. Only the place names.
+- "airlineQuote": the airline's name.
+- "acceptedQuote": the words saying the passenger accepted, took or refused another flight that the airline gave them. null if it was only offered, or if they bought it themselves.
 Every quote must be copied exactly from the message, in its original language and script, as short as possible but including words like "less than", "about" or "before".
 Use null when the message does not say it. Never guess.`;
 
@@ -68,7 +84,8 @@ async function extract(question: string, apiKey: string): Promise<Quotes> {
   }
   // A quote longer than the message cannot be the person's words.
   const isShort = (value: unknown): value is string => typeof value === "string" && value.length <= question.length + 20;
-  return Object.fromEntries(QUOTES.map((key) => [key, isShort(facts[key]) ? facts[key] : null]));
+  const quotes = Object.fromEntries(QUOTES.map((key) => [key, isShort(facts[key]) ? facts[key] : null]));
+  return { ...quotes, event: EVENTS.includes(facts.event as string) ? (facts.event as string) : null };
 }
 
 // Asked only when there is already a problem to compare the message with. A failed call is an
@@ -107,11 +124,12 @@ export async function POST(request: Request) {
     const { record } = entries.at(-1)!;
     const id = record!.case!;
     // A message read only now has not been answered yet, so it does not count as explained.
-    const { body, asks } = compose(buildCase(withoutLatest(entries).filter((entry) => !fresh.has(entry.id)), id), buildCase(entries, id), lang);
+    const { body, asks } = compose(buildCase(withoutLatest(entries).filter((entry) => !fresh.has(entry.id)), id), buildCase(entries, id), lang, on);
     return Response.json({ ...body, record: { ...record, ...(asks && { asks }) }, ...more });
   }
   const fresh = new Set<string>();
-  const add = (entries: Entry[], record: CaseRecord): Entry[] => [...entries, { id: NEW, question, record }];
+  const on = indiaToday();
+  const add = (entries: Entry[], record: CaseRecord): Entry[] => [...entries, { id: NEW, question, record: { ...record, on } }];
 
   // ---------- Replies that need no model ----------
 
@@ -128,8 +146,11 @@ export async function POST(request: Request) {
     if (readYesNo(question)) return answer(add(history, { quotes: {}, case: active }));
     if (isAcknowledgement(question)) return ask(whichFact(current), { quotes: {}, case: null });
   }
-  const answersHaq = (current?.open === "complained" && readYesNo(question)) || (current?.open === "airline" && isOnlyAirline(question));
+  const open = current?.open;
+  const answersHaq = ((open === "complained" || open === "cancelled" || open === "india") && readYesNo(question)) || (open === "airline" && isOnlyAirline(question));
   if (answersHaq) return answer(add(history, { quotes: {}, case: active }));
+  const onlyDate = open === "date" ? readOnlyDate(question) : null;
+  if (onlyDate) return answer(add(history, { quotes: { flightDateQuote: onlyDate }, case: active }));
   if (isAcknowledgement(question)) return ask(t.welcome, { quotes: {}, case: null });
   // The same message again, for example to see the answer in another language.
   if (last?.record?.case && !last.record.settles && normalize(last.question) === normalize(question)) return answer(history);
@@ -162,9 +183,9 @@ export async function POST(request: Request) {
       reading = understood;
       place ??= understood ? placeMessage(question, quotes, understood, entries, Math.max(nextCase(entries), taken + 1)) : 1;
       // Haq had just asked something, and this describes no new problem, so it is the answer.
-      if (place === null && current?.open && understood?.label === "unclear" && understood.understanding.happened === "not_said") place = active;
+      if (place === null && open && open !== "date" && quotes.event !== "other_problem" && understood?.label === "unclear" && understood.understanding.happened === "not_said") place = active;
       if (place === null) break;
-      const it = buildCase([...entries, { id: NEW, question, record: { quotes, case: place } }], place);
+      const it = buildCase(add(entries, { quotes, case: place }), place);
       const facts = factsOf(it);
       if (!isCovered(it) || (facts.notice && facts.cap) || !TIME_WORD.test(normalize(question))) break;
     } catch (err) {
@@ -174,7 +195,7 @@ export async function POST(request: Request) {
   }
   if (!found) return fail("Could not get an answer. Please try again.", 502);
   const record: CaseRecord = { quotes: found, case: place, ...(reading && { understanding: reading.understanding }) };
-  if (place === null) return ask(which(entries), { ...record, asked: true }, more);
+  if (place === null) return ask(which(entries), { ...record, asked: true, on }, more);
   if (unread) fresh.add(unread.id);
   return answer(add(entries, record), more);
 }

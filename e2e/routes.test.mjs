@@ -44,7 +44,7 @@ for (const width of [768, 1024, 1440, 1920]) {
       assert.equal(covered, false, "a photo covers the words beside it");
       await sleep(1800);
       assert.equal(await page.js("location.pathname"), "/", "the landing page must stay");
-      await page.click(button("Get help with Haq"));
+      await page.click(button("Open Haq"));
       await page.until("location.pathname === '/app'");
       assert.deepEqual(page.problems, []);
     } finally {

@@ -10,7 +10,7 @@ const bangla = Anek_Bangla({ variable: "--font-bangla", subsets: ["bengali"], pr
 export const metadata: Metadata = {
   title: "Haq: know your rights, in your language",
   description:
-    "Say what happened in Hindi, Bengali or English. Haq explains what you are owed when an airline cancels your flight, with the official source and a complaint letter.",
+    "A prototype that explains the official rule when an airline cancels your flight and drafts the complaint, in Hindi, Bengali and English. See the recorded demo.",
   applicationName: "Haq",
 };
 

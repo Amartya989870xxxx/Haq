@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { countWords, firstWords, splitOwed } from "@/lib/answer-parts";
 import type { CaseRecord, Quotes } from "@/lib/case-record";
 import type { Reply } from "@/lib/reply";
@@ -56,6 +57,7 @@ export function AnswerView(props: Props) {
     <section className="appear rounded-2xl border border-line bg-cream p-5">
       <h3 className="text-xl font-semibold text-navy">{answer.waiting ? t.waitingTitle : t.uncoveredTitle}</h3>
       <p className="mt-1">{answer.waiting ? t.waiting : t.uncovered}</p>
+      {answer.waiting && <Link href="/demo" className="mt-1 inline-flex min-h-11 items-center font-medium text-cobalt underline underline-offset-4 hover:text-navy">{t.seeDemo}</Link>}
     </section>
   );
 }

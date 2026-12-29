@@ -1,0 +1,288 @@
+[
+  {
+    "language": "en",
+    "passenger": "Asha",
+    "route": "Jaipur to Kochi",
+    "about": "From the first message to a complaint draft, with one missing fact asked for on the way.",
+    "turns": [
+      {
+        "question": "My Kalpanik Air flight from Jaipur to Kochi was cancelled. I was told 3 hours before departure.",
+        "shows": "Clarification",
+        "note": "Asha didn’t say who cancelled the flight, and the rule depends on it. Haq asks instead of assuming.",
+        "text": [
+          "You haven’t said who cancelled the flight. If the airline did, it must offer you another flight or a refund of the ticket, whichever you accept. Compensation may also be due. That depends on how long before departure you were told, and why it was cancelled. Did the airline cancel the flight itself? Reply yes or no."
+        ]
+      },
+      {
+        "question": "The airline cancelled it. My PNR is ZX4T9Q and the flight was on 14 December 2026.",
+        "shows": "The rule, applied",
+        "note": "Haq can’t verify this airline, so it names no amount and says what to ask in writing.",
+        "owed": "You were not told at least 24 hours before departure. The airline must give you either an alternate flight that you accept, or a full ticket refund plus compensation. I can’t verify whether Kalpanik Air is an Indian or a foreign airline. The amount depends on this, and I name one only for airlines on my own checked list. To settle it, ask the airline in writing whether it holds an Air Operator Certificate from DGCA, India’s aviation regulator, or check with DGCA (dgca.gov.in). Also ask which rule it uses and how much it will pay. If your ticket shows another airline after “operated by”, tell me its name. No compensation is due if the cause was beyond the airline's control, or if you did not give a phone number or email when booking.",
+        "steps": [
+          "Send the complaint below to the airline. Fill in the parts in [brackets] first.",
+          "Keep your ticket, the cancellation message, and a note of when you were told.",
+          "If the airline does not solve it, complain on the AirSewa app or at airsewa.gov.in."
+        ],
+        "letter": "Dear Sir/Madam,\n\nMy name is [name]. My flight [flight number] on 14 December 2026, PNR ZX4T9Q, was cancelled by the airline.\n\nI was not informed at least 24 hours before departure.\n\nPlease provide either an alternate flight acceptable to me, or a full ticket refund plus the compensation due, and tell me in writing which rule you used for the amount.\n\nThis request is under DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.2, 3.3.3, 3.3.4, 3.6.1.\n\nThank you,\n[name]",
+        "source": "DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.2, 3.3.3, 3.3.4, 3.6.1"
+      },
+      {
+        "question": "What should I keep as proof?",
+        "shows": "Evidence",
+        "note": "A list for this case, without repeating the whole answer.",
+        "text": [
+          "Keep these. Send copies, not the originals."
+        ],
+        "steps": [
+          "Your ticket or booking confirmation, with the PNR.",
+          "The message or email about the cancellation, showing the date and time you got it.",
+          "Your complaint, its case or reference number, and every reply."
+        ]
+      },
+      {
+        "question": "Write the complaint letter",
+        "shows": "Complaint draft",
+        "note": "The date and PNR come from Asha’s messages. What Asha never said stays marked as a blank.",
+        "text": [
+          "Here is your letter, with what you have told me so far.",
+          "This is only a draft. Haq has not sent it to anyone."
+        ],
+        "letter": "Dear Sir/Madam,\n\nMy name is [name]. My flight [flight number] on 14 December 2026, PNR ZX4T9Q, was cancelled by the airline.\n\nI was not informed at least 24 hours before departure.\n\nPlease provide either an alternate flight acceptable to me, or a full ticket refund plus the compensation due, and tell me in writing which rule you used for the amount.\n\nThis request is under DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.2, 3.3.3, 3.3.4, 3.6.1.\n\nThank you,\n[name]",
+        "source": "DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.2, 3.3.3, 3.3.4, 3.6.1"
+      },
+      {
+        "question": "Did you send it to the airline?",
+        "shows": "An honest limit",
+        "note": "Haq prepares drafts. It does not submit complaints.",
+        "text": [
+          "No. Haq has not sent anything or contacted anyone. It only prepares drafts and does not submit complaints for you. You send the complaint yourself."
+        ]
+      }
+    ],
+    "facts": [
+      {
+        "field": "from",
+        "quote": "Jaipur",
+        "status": "reported"
+      },
+      {
+        "field": "to",
+        "quote": "Kochi",
+        "status": "reported"
+      },
+      {
+        "field": "notice",
+        "quote": "3 hours before departure",
+        "status": "reported"
+      },
+      {
+        "field": "airline",
+        "quote": "Kalpanik Air",
+        "status": "reported"
+      },
+      {
+        "field": "cancelled",
+        "quote": "The airline cancelled it. My PNR is ZX4T9Q and the flight was on 14 December 2026.",
+        "status": "confirmed"
+      },
+      {
+        "field": "flightDate",
+        "quote": "14 December 2026",
+        "status": "confirmed"
+      },
+      {
+        "field": "pnr",
+        "quote": "ZX4T9Q",
+        "status": "confirmed"
+      }
+    ]
+  },
+  {
+    "language": "hi",
+    "passenger": "Imran",
+    "route": "Lucknow to Pune",
+    "about": "A correction, a refusal by the airline, and a letter to the next person in line.",
+    "turns": [
+      {
+        "question": "काल्पनिक एयर ने मेरी लखनऊ से पुणे की फ्लाइट 6 घंटे पहले रद्द कर दी।",
+        "shows": "Clarification",
+        "note": "“6 hours before” could mean before departure or before something else. Haq asks for a yes or no.",
+        "owed": "एयरलाइन को आपको दूसरी फ्लाइट या टिकट का रिफंड देना होगा, इनमें से जो आपको मंज़ूर हो। अगर आपको उड़ान से 24 घंटे से कम पहले बताया गया था, तो एयरलाइन को या तो आपकी मंज़ूरी वाली दूसरी फ्लाइट देनी होगी, या टिकट का पूरा रिफंड और साथ में मुआवज़ा। मैं पुष्टि नहीं कर सकता कि काल्पनिक एयर भारतीय एयरलाइन है या विदेशी। रकम इसी पर निर्भर है, और मैं रकम सिर्फ़ उन एयरलाइनों के लिए बताता हूँ जो मेरी जाँची हुई सूची में हैं। इसे पक्का करने के लिए एयरलाइन से लिखित में पूछें कि क्या उसके पास भारत के विमानन नियामक DGCA का Air Operator Certificate है, या DGCA (dgca.gov.in) से पता करें। यह भी पूछें कि वह कौन सा नियम मानती है और कितनी रकम देगी। अगर आपके टिकट पर “operated by” के बाद किसी और एयरलाइन का नाम है, तो मुझे वह नाम बताएँ। अगर वजह एयरलाइन के नियंत्रण से बाहर थी, या आपने बुकिंग में फोन नंबर या ईमेल नहीं दिया था, तो मुआवज़ा नहीं मिलेगा। यह नियम 15 फरवरी 2023 से भारत के अंदर, भारत आने वाली या भारत से जाने वाली फ्लाइटों के लिए है। सही जवाब के लिए मुझे यह जानना है: एयरलाइन ने उड़ान से कितने समय पहले बताया; फ्लाइट की तारीख। आपने लिखा “6 घंटे पहले”। क्या आपको उड़ान से इतना पहले बताया गया था? हाँ या नहीं लिखें। रकम इसी पर निर्भर है।",
+        "steps": [
+          "पता करें: एयरलाइन ने उड़ान से कितने समय पहले बताया। फिर यह जानकारी देकर मुझसे दोबारा पूछें।",
+          "नीचे दी गई शिकायत एयरलाइन को भेजें, और टिकट व रद्द होने का मैसेज संभालकर रखें।",
+          "एयरलाइन हल न करे तो AirSewa ऐप या airsewa.gov.in पर शिकायत करें।"
+        ],
+        "letter": "महोदय/महोदया,\n\nमेरा नाम [नाम] है। मेरी फ्लाइट [फ्लाइट नंबर], तारीख [तारीख], PNR [PNR], एयरलाइन ने रद्द कर दी।\n\nमुझे इसकी सूचना [सूचना मिलने की तारीख और समय] को मिली।\n\nकृपया मुझे दूसरी फ्लाइट या टिकट का रिफंड दें, इनमें से जो मुझे मंज़ूर हो।\n\nकृपया लिखित में यह भी बताएँ कि पैराग्राफ 3.3.2 के तहत मुआवज़ा बनता है या नहीं।\n\nयह अनुरोध इस नियम के तहत है: DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.1, 3.3.2, 3.3.3, 3.3.4, 3.6.1।\n\nधन्यवाद,\n[नाम]",
+        "source": "DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.1, 3.3.2, 3.3.3, 3.3.4, 3.6.1"
+      },
+      {
+        "question": "हाँ",
+        "shows": "The rule, applied",
+        "note": "Imran says yes, so the time can now be used.",
+        "owed": "आपको उड़ान से कम से कम 24 घंटे पहले नहीं बताया गया था। एयरलाइन को या तो आपकी मंज़ूरी वाली दूसरी फ्लाइट देनी होगी, या टिकट का पूरा रिफंड और साथ में मुआवज़ा। मैं पुष्टि नहीं कर सकता कि काल्पनिक एयर भारतीय एयरलाइन है या विदेशी। रकम इसी पर निर्भर है, और मैं रकम सिर्फ़ उन एयरलाइनों के लिए बताता हूँ जो मेरी जाँची हुई सूची में हैं। इसे पक्का करने के लिए एयरलाइन से लिखित में पूछें कि क्या उसके पास भारत के विमानन नियामक DGCA का Air Operator Certificate है, या DGCA (dgca.gov.in) से पता करें। यह भी पूछें कि वह कौन सा नियम मानती है और कितनी रकम देगी। अगर आपके टिकट पर “operated by” के बाद किसी और एयरलाइन का नाम है, तो मुझे वह नाम बताएँ। अगर वजह एयरलाइन के नियंत्रण से बाहर थी, या आपने बुकिंग में फोन नंबर या ईमेल नहीं दिया था, तो मुआवज़ा नहीं मिलेगा। यह नियम 15 फरवरी 2023 से भारत के अंदर, भारत आने वाली या भारत से जाने वाली फ्लाइटों के लिए है। सही जवाब के लिए मुझे यह जानना है: फ्लाइट की तारीख।",
+        "steps": [
+          "नीचे दी गई शिकायत एयरलाइन को भेजें। पहले [ब्रैकेट] वाली जगहें भरें।",
+          "अपना टिकट, रद्द होने का मैसेज और आपको कब बताया गया, इसका नोट संभालकर रखें।",
+          "एयरलाइन हल न करे तो AirSewa ऐप या airsewa.gov.in पर शिकायत करें।"
+        ],
+        "letter": "महोदय/महोदया,\n\nमेरा नाम [नाम] है। मेरी फ्लाइट [फ्लाइट नंबर], तारीख [तारीख], PNR [PNR], एयरलाइन ने रद्द कर दी।\n\nमुझे उड़ान से कम से कम 24 घंटे पहले इसकी सूचना नहीं दी गई।\n\nकृपया या तो मेरी मंज़ूरी वाली दूसरी फ्लाइट दें, या टिकट का पूरा रिफंड और साथ में बनने वाला मुआवज़ा दें, और लिखित में बताएँ कि रकम किस नियम से तय की।\n\nयह अनुरोध इस नियम के तहत है: DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.2, 3.3.3, 3.3.4, 3.6.1।\n\nधन्यवाद,\n[नाम]",
+        "source": "DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.2, 3.3.3, 3.3.4, 3.6.1"
+      },
+      {
+        "question": "माफ़ कीजिए, उड़ान से 4 घंटे पहले बताया था, 6 नहीं।",
+        "shows": "Correction",
+        "note": "Imran corrects it to 4 hours. Haq replaces the old value and says that the result stays the same.",
+        "text": [
+          "आपके कहने पर मैंने “6 घंटे पहले” को बदलकर “उड़ान से 4 घंटे पहले” कर दिया है।",
+          "नियम से जो मिलता है, वह वही रहता है।"
+        ]
+      },
+      {
+        "question": "मैंने शिकायत भेज दी थी, एयरलाइन ने मना कर दिया",
+        "shows": "The next step",
+        "note": "The airline refused, so the new draft is for its Nodal Officer. Haq has no checked contact for this airline and won’t guess one.",
+        "text": [
+          "मैंने लिख लिया है कि एयरलाइन ने मना कर दिया।",
+          "इस एयरलाइन का पक्का संपर्क मेरे पास नहीं है, इसलिए मैं अंदाज़ा नहीं लगाऊँगा। संपर्क सिर्फ़ एयरलाइन की अपनी वेबसाइट, ऐप या अपने टिकट से लें। सर्च में मिला नंबर नकली हो सकता है।",
+          "यह सिर्फ़ ड्राफ़्ट है। हक़ ने इसे किसी को नहीं भेजा है।",
+          "फ्लाइट किस तारीख की थी? मैं इसे पत्र में लिख दूँगा।"
+        ],
+        "letter": "महोदय/महोदया,\n\nमेरा नाम [नाम] है। मेरी फ्लाइट [फ्लाइट नंबर], तारीख [तारीख], PNR [PNR], एयरलाइन ने रद्द कर दी।\n\nमैं एयरलाइन से पहले ही शिकायत कर चुका/चुकी हूँ। मेरा केस या रेफ़रेंस नंबर [केस या रेफ़रेंस नंबर] है।\n\nएयरलाइन ने मेरा अनुरोध मना कर दिया।\n\nमुझे उड़ान से कम से कम 24 घंटे पहले इसकी सूचना नहीं दी गई।\n\nकृपया या तो मेरी मंज़ूरी वाली दूसरी फ्लाइट दें, या टिकट का पूरा रिफंड और साथ में बनने वाला मुआवज़ा दें, और लिखित में बताएँ कि रकम किस नियम से तय की।\n\nकृपया नोडल ऑफिसर के रूप में इस शिकायत पर विचार करें और मुझे लिखित में जवाब दें।\n\nयह अनुरोध इस नियम के तहत है: DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.2, 3.3.3, 3.3.4, 3.6.1।\n\nधन्यवाद,\n[नाम]",
+        "source": "DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.2, 3.3.3, 3.3.4, 3.6.1"
+      }
+    ],
+    "facts": [
+      {
+        "field": "from",
+        "quote": "लखनऊ",
+        "status": "reported"
+      },
+      {
+        "field": "to",
+        "quote": "पुणे",
+        "status": "reported"
+      },
+      {
+        "field": "cancelled",
+        "quote": "काल्पनिक एयर ने मेरी लखनऊ से पुणे की फ्लाइट 6 घंटे पहले रद्द कर दी।",
+        "status": "reported"
+      },
+      {
+        "field": "airline",
+        "quote": "काल्पनिक एयर",
+        "status": "reported"
+      },
+      {
+        "field": "notice",
+        "quote": "6 घंटे पहले",
+        "status": "corrected"
+      },
+      {
+        "field": "notice",
+        "quote": "उड़ान से 4 घंटे पहले",
+        "status": "reported"
+      },
+      {
+        "field": "outcome",
+        "quote": "एयरलाइन ने मना कर दिया",
+        "status": "reported"
+      }
+    ]
+  },
+  {
+    "language": "bn",
+    "passenger": "Mitali",
+    "route": "Kolkata to Guwahati",
+    "about": "Part of a refund arrives, and a second problem is kept apart from the first.",
+    "turns": [
+      {
+        "question": "কাল্পনিক এয়ার আমার কলকাতা থেকে গুয়াহাটির ফ্লাইট ছাড়ার ৫ দিন আগে বাতিল করেছে।",
+        "shows": "The rule, applied",
+        "note": "Mitali was told 5 days before departure. Haq says that the rule adds no compensation with this much notice.",
+        "owed": "আপনাকে ফ্লাইট ছাড়ার অন্তত 24 ঘণ্টা আগে জানানো হয়েছিল। এয়ারলাইনকে আপনাকে অন্য ফ্লাইট অথবা টিকিটের রিফান্ড দিতে হবে, যেটি আপনি মেনে নেন। এত আগে জানালে নিয়মে আলাদা ক্ষতিপূরণ নেই। এই নিয়ম 15 ফেব্রুয়ারি 2023 থেকে ভারতের ভিতরের, ভারতে আসা বা ভারত থেকে যাওয়া ফ্লাইটের জন্য। ঠিক উত্তর দিতে আমার জানা দরকার: ফ্লাইটের তারিখ।",
+        "steps": [
+          "নিচের অভিযোগটি এয়ারলাইনকে পাঠান। আগে [ব্র্যাকেট]-এর জায়গাগুলি পূরণ করুন।",
+          "টিকিট, বাতিলের মেসেজ এবং কখন জানানো হয়েছে তার নোট রেখে দিন।",
+          "এয়ারলাইন সমাধান না করলে AirSewa অ্যাপে বা airsewa.gov.in-এ অভিযোগ করুন।"
+        ],
+        "letter": "মাননীয় মহাশয়/মহাশয়া,\n\nআমার নাম [নাম]। আমার ফ্লাইট [ফ্লাইট নম্বর], তারিখ [তারিখ], PNR [PNR], এয়ারলাইন বাতিল করেছে।\n\nঅনুগ্রহ করে আমাকে অন্য ফ্লাইট অথবা টিকিটের রিফান্ড দিন, যেটি আমি মেনে নিই।\n\nএই অনুরোধ এই নিয়ম অনুযায়ী: DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.1।\n\nধন্যবাদ,\n[নাম]",
+        "source": "DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.1"
+      },
+      {
+        "question": "কী কী কাগজ রাখব?",
+        "shows": "Evidence",
+        "note": "Mitali asks which papers to keep.",
+        "text": [
+          "এগুলি রেখে দিন। কপি পাঠান, আসল নয়।"
+        ],
+        "steps": [
+          "আপনার টিকিট বা বুকিংয়ের প্রমাণ, যাতে PNR আছে।",
+          "ফ্লাইট বাতিলের মেসেজ বা ইমেল, যাতে পাওয়ার তারিখ ও সময় দেখা যায়।",
+          "আপনার অভিযোগ, তার কেস বা রেফারেন্স নম্বর, এবং প্রতিটি উত্তর।"
+        ]
+      },
+      {
+        "question": "অর্ধেক টাকা ফেরত পেয়েছি",
+        "shows": "Progress",
+        "note": "Half the money came back. Haq notes a part refund and keeps the case open.",
+        "text": [
+          "আপনি রিফান্ডের একটি অংশ পেয়েছেন, তা আমি লিখে রেখেছি।",
+          "এই বিষয়টি খোলা থাকবে। কী এখনও পাননি জানান, অথবা পরের ধাপ বা চিঠি চান। এয়ারলাইন বাকিটা দিতে রাজি না হলে, তাও জানান।"
+        ]
+      },
+      {
+        "question": "আমার পুরীর ট্রেনও বাতিল হয়েছে",
+        "shows": "An honest limit",
+        "note": "A cancelled train is a different problem. Haq keeps it apart and says that it has no rule for trains.",
+        "text": [
+          "আমার কাছে যে নিয়ম আছে, তা শুধু বাতিল হওয়া ফ্লাইটের জন্য, ট্রেন বা বাসের জন্য নয়। তাই এখানে আপনার কী পাওনা, তা আমি বলতে পারি না। এটিকে আমি আলাদা সমস্যা হিসেবে রেখেছি। কোনো ফ্লাইটও বাতিল হয়ে থাকলে সেটির কথা আলাদা করে জানান।"
+        ]
+      },
+      {
+        "question": "ফ্লাইটের অভিযোগের চিঠি লিখে দিন",
+        "shows": "Complaint draft",
+        "note": "The draft is about the flight only, and it mentions the part refund.",
+        "text": [
+          "এই আপনার চিঠি, এখন পর্যন্ত যা বলেছেন তা সহ।",
+          "এটি শুধু একটি ড্রাফ্ট। হক এটি কাউকে পাঠায়নি।",
+          "ফ্লাইটটি কোন তারিখের ছিল? আমি চিঠিতে লিখে দেব।"
+        ],
+        "letter": "মাননীয় মহাশয়/মহাশয়া,\n\nআমার নাম [নাম]। আমার ফ্লাইট [ফ্লাইট নম্বর], তারিখ [তারিখ], PNR [PNR], এয়ারলাইন বাতিল করেছে।\n\nআমি রিফান্ডের শুধু একটি অংশ পেয়েছি।\n\nঅনুগ্রহ করে আমাকে অন্য ফ্লাইট অথবা টিকিটের রিফান্ড দিন, যেটি আমি মেনে নিই।\n\nএই অনুরোধ এই নিয়ম অনুযায়ী: DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.1।\n\nধন্যবাদ,\n[নাম]",
+        "source": "DGCA Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4 (25 January 2023), paragraph 3.3.1"
+      }
+    ],
+    "facts": [
+      {
+        "field": "from",
+        "quote": "কলকাতা",
+        "status": "reported"
+      },
+      {
+        "field": "to",
+        "quote": "গুয়াহাটি",
+        "status": "reported"
+      },
+      {
+        "field": "cancelled",
+        "quote": "কাল্পনিক এয়ার আমার কলকাতা থেকে গুয়াহাটির ফ্লাইট ছাড়ার ৫ দিন আগে বাতিল করেছে।",
+        "status": "reported"
+      },
+      {
+        "field": "notice",
+        "quote": "ছাড়ার ৫ দিন আগে",
+        "status": "reported"
+      },
+      {
+        "field": "airline",
+        "quote": "কাল্পনিক এয়ার",
+        "status": "reported"
+      },
+      {
+        "field": "refund",
+        "quote": "অর্ধেক টাকা ফেরত পেয়েছি",
+        "status": "reported"
+      }
+    ]
+  }
+]

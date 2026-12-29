@@ -53,7 +53,7 @@ Only a fixed text or the name of an error's class is logged, for example `Haq an
 
 Set for every page in `next.config.ts`: Content-Security-Policy, no framing, no MIME guessing, HSTS, and a Permissions-Policy that allows only the microphone.
 
-Two choices are deliberate. `form-action` allows `accounts.google.com`, because "Connect Gmail" is a form that ends there. `script-src` allows inline scripts, because the pages are built in advance; the policy therefore limits where an injected script could send data, but would not stop it running.
+Three choices are deliberate. `frame-src` allows only `drive.google.com`, for the video on `/demo`; opening that page connects the browser to Google. `form-action` allows `accounts.google.com`, because "Connect Gmail" is a form that ends there. `script-src` allows inline scripts, because the pages are built in advance; the policy therefore limits where an injected script could send data, but would not stop it running.
 
 ## Known gaps
 
@@ -65,4 +65,4 @@ What blocks a public link is in `deployment.md`.
 - Some deliberately odd text is slow to read. A message of 1,000 characters made only of repeated digits and commas takes about 47 ms in `readDoer` (`lib/facts.ts`), where it took about 1 ms before doubt was checked. A history of 60 such messages took 3.8 seconds on a developer's computer, which would keep one server busy. Ordinary messages are not noticeably affected. In production this code is not reached while the legal gate is closed. **Fix it before the gate opens**, without weakening the check for doubt.
 - Redis was tested with a real Redis on a developer's computer and a stand-in for Upstash's HTTPS API, not with an Upstash database.
 - Conversations are kept unencrypted in the person's own browser. Anyone using that browser can read them.
-- The person's message is sent to Sarvam. There is no privacy notice page yet.
+- The person's message is sent to Sarvam. `/privacy` says so. Nobody has reviewed that page independently.

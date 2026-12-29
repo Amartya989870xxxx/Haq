@@ -4,7 +4,7 @@ import { Splash } from "@/components/landing/splash";
 
 export const metadata: Metadata = {
   title: "Haq: know your rights, know your next step",
-  description: "Understand your rights, find the right authority, and take action with confidence. Ask Haq by voice or text in Hindi, Bengali or English.",
+  description: "Haq is a prototype for understanding your rights in Hindi, Bengali or English. See it in a video and three fictional cases.",
 };
 
 // Wide screens get the landing page. Phones get a short splash that opens the assistant at /app.

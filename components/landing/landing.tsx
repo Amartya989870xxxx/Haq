@@ -43,7 +43,7 @@ const STEPS = [
   { title: "Take the next step", text: "Copy the letter or save it as a Gmail draft, then send it yourself. If the airline doesn’t help, Haq tells you where to go.", sheets: answer.steps.map((step, i) => note(`Step ${i + 1}`, step)) },
 ];
 
-// Only the first row works today. Keep this honest: it is a promise to the person reading it.
+// Only the first row is built, and it can be seen only in the demo. Keep this honest: it is a promise to the person reading it.
 const COVERAGE = [
   { area: "Flights cancelled by the airline", detail: "In India: refunds, other flights and compensation", ready: true },
   { area: "More travel problems", detail: "Delays, denied boarding, trains and buses", ready: false },
@@ -63,11 +63,11 @@ const PRINCIPLES = [
 ];
 
 const FAQ = [
-  { q: "What can Haq help me with today?", a: "Flights that an airline in India has cancelled. Haq explains what the airline must offer, works out the compensation limit, and writes your complaint. Everything else listed above is planned, and Haq will tell you when it can’t answer." },
+  { q: "What can Haq help me with today?", a: "For now, this site is a demonstration. The prototype covers flights that an airline has cancelled, and the demo page shows it with three fictional cases. Live answers are closed until a legal professional has reviewed the rule. If you ask the app about a real flight, it will tell you so. Everything else listed above is planned." },
   { q: "Is this legal advice?", a: "No. Haq gives general information about official rules. It isn’t a lawyer, and its wording has not yet been reviewed by one. Each answer links to the official document so you can check it. For free legal help, you can call the legal aid helpline 15100." },
-  { q: "Which languages can I use?", a: "The app and its answers come in Hindi, Bengali and English. You can type or speak, and choose a different language for the answer." },
-  { q: "Will Haq send emails for me?", a: "No. If you connect Gmail, Haq saves the letter as a draft. You check it, complete it and send it yourself. You can also just copy the letter." },
-  { q: "Do I need an account?", a: "No. Open Haq, choose your language and say what happened. Gmail is optional." },
+  { q: "Which languages can I use?", a: "Haq is built for Hindi, Bengali and English, typed or spoken. The demo has one case in each language. Voice depends on a speech service and may not be available on this site." },
+  { q: "Will Haq send emails for me?", a: "No. Haq only prepares drafts, and you send them yourself. The prototype can also save a letter as a Gmail draft, but only where that has been set up." },
+  { q: "Do I need an account?", a: "No. You can open the demo and the app without one." },
 ];
 
 export function Landing() {
@@ -79,6 +79,7 @@ export function Landing() {
         <Link href="/" aria-label="Haq, top of the page" className="dock-mark"><LogoMark className="w-6" /></Link>
         <nav aria-label="Main">
           {NAV.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
+          <Link href="/demo">Demo</Link>
         </nav>
         <Link href="/app" className="dock-open">Open Haq</Link>
       </header>
@@ -88,11 +89,11 @@ export function Landing() {
           <Walls />
           <div className="hero-centre">
             <span className="hero-mark"><LogoMark className="w-[56%]" /></span>
-            <p className="hero-status">Haq <span><i />Ready for cancelled flights</span></p>
+            <p className="hero-status">Haq <span><i />Prototype, with a recorded demo</span></p>
             <h1>Know your rights. <span className="quiet block">Know your next step.</span></h1>
-            <p className="hero-text">Say what happened in your own language. Haq explains what you’re owed and writes the complaint.</p>
+            <p className="hero-text">Haq is being built to explain your rights in your own language and draft the complaint. See it in three fictional cases.</p>
             <div className="hero-actions">
-              <Link href="/app" className="pill pill-dark"><span>Get help with Haq</span><Icon name="arrow" className="size-5" /></Link>
+              <Link href="/demo" className="pill pill-dark"><span>See the demo</span><Icon name="arrow" className="size-5" /></Link>
               <a href="#about" className="pill pill-light"><span>Discover Haq</span></a>
             </div>
             <label className="hero-pause">
@@ -132,7 +133,7 @@ export function Landing() {
         </section>
 
         <section id="coverage" className="coverage scroll-mt-4">
-          <Heading strong="Today, Haq knows one problem well." quiet="The rest are planned, and not available yet." className="max-w-[24ch] !text-white" />
+          <Heading strong="The prototype covers one problem." quiet="You can see it in the demo. The rest are planned." className="max-w-[24ch] !text-white" />
           <table className="board">
             <caption className="sr-only">What Haq covers now and what is planned</caption>
             <thead className="sr-only"><tr><th scope="col">Area</th><th scope="col">For example</th><th scope="col">Status</th></tr></thead>
@@ -141,7 +142,7 @@ export function Landing() {
                 <tr key={area} data-ready={ready || undefined}>
                   <th scope="row">{area}</th>
                   <td>{detail}</td>
-                  <td><Flaps text={ready ? "AVAILABLE" : "PLANNED"} /></td>
+                  <td><Flaps text={ready ? "IN DEMO" : "PLANNED"} /></td>
                 </tr>
               ))}
             </tbody>
@@ -192,6 +193,7 @@ export function Landing() {
             <nav aria-label="Footer">
               <ul>
                 {NAV.map(([href, label]) => <li key={href}><a href={href}>{label}</a></li>)}
+                <li><Link href="/demo">Demo</Link></li>
                 <li><Link href="/app">Open Haq</Link></li>
               </ul>
               <ul>
@@ -203,9 +205,9 @@ export function Landing() {
           </div>
           <div id="privacy" className="footer-privacy">
             <h2>Privacy</h2>
-            <p>Your voice and words are sent to Sarvam AI, which turns speech into text and reads your message.</p>
+            <p>When voice and live answers are on, your words are sent to Sarvam AI, which turns speech into text and reads your message. <Link href="/privacy" className="underline">Read the privacy page</Link></p>
             <p>Your conversations are saved only in your own browser. You can delete them there at any time.</p>
-            <p>If you connect Gmail, Haq keeps that permission encrypted for up to 7 days, or until you disconnect. It saves drafts and never reads or sends your email.</p>
+            <p>Where Gmail is set up and you connect it, Haq keeps that permission encrypted for up to 7 days, or until you disconnect. It saves drafts and never reads or sends your email.</p>
           </div>
           <details className="footer-credits">
             <summary>Photo credits <Icon name="plus" className="size-5" /></summary>

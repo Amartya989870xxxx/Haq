@@ -261,7 +261,7 @@ e2e/                  Browser tests
 |---|---|---|
 | Text and voice in three languages | Understanding of real messages: the latest evaluation did **not** meet its target ([results](docs/evaluation.md)) | Human legal review and approval |
 | Cases, corrections and follow-ups for cancelled flights | Fluent review of the Hindi and Bengali wording ([list](docs/translation-review.md)) | Usage limits on a real Vercel and Upstash deployment |
-| Complaint letters and next steps | Checking of the airline lists | Privacy notice, and a review of unencrypted conversations in the browser |
+| Complaint letters and next steps | Checking of the airline lists | Independent review of the privacy page, and a review of unencrypted conversations in the browser |
 | Gmail drafts, as a local prototype | | Google's verification for Gmail access |
 | Usage limits, request checks and private logging | | Remaining gaps in [docs/security.md](docs/security.md) |
 
@@ -315,7 +315,7 @@ Haq does not give rights, amounts or complaint letters for any other kind of gri
 - **Later fixes await acceptance testing.** They have regression tests, which use a stand-in for Sarvam. No new acceptance evaluation with the real model has been run since, so the scores above stand ([full results](docs/evaluation.md)).
 - **Language review is pending.** Fluent readers still need to check the Hindi and Bengali wording.
 - **Legal review is pending.** A qualified person has not reviewed the rule, and it has no production approval. The production legal gate remains closed.
-- **Privacy and deployment work is incomplete.** There is no privacy notice yet, conversations are stored unencrypted in the browser, and the usage limits have not been tested on a real Vercel and Upstash deployment. See [docs/security.md](docs/security.md) and the [deployment blockers](docs/deployment.md#blockers).
+- **Privacy and deployment work is incomplete.** The [privacy page](app/privacy/page.tsx) has not been independently reviewed, conversations are stored unencrypted in the browser, and the usage limits have not been tested on a real Vercel and Upstash deployment. See [docs/security.md](docs/security.md) and the [deployment blockers](docs/deployment.md#blockers-for-live-answers).
 
 ### Future direction
 

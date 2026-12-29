@@ -34,7 +34,7 @@ export function Showcase() {
           </li>
         ))}
       </ol>
-      <p className="mt-10 text-center text-base text-slate">Captured from the app with an example question about a flight cancelled 3 hours before departure.</p>
+      <p className="mt-10 text-center text-base text-slate">Captured from the development version with an example question about a flight cancelled 3 hours before departure.</p>
     </section>
   );
 }

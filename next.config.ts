@@ -13,7 +13,7 @@ const CONTENT_SECURITY_POLICY = [
   "font-src 'self'",
   `connect-src 'self'${isDev ? " ws:" : ""}`,
   "form-action 'self' https://accounts.google.com", // "Connect Gmail" is a form, and Haq redirects it to Google
-  "frame-src 'none'",
+  "frame-src https://drive.google.com", // only for the video on /demo
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'none'",

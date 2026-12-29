@@ -39,10 +39,10 @@ export function Closing() {
         ))}
       </div>
       <div className="closing-words">
-        <h2 className="title text-white">Something went wrong? <span className="block">Tell Haq what happened.</span></h2>
-        <Link href="/app" className="big-pill">
+        <h2 className="title text-white">Something went wrong? <span className="block">See how Haq would help.</span></h2>
+        <Link href="/demo" className="big-pill">
           <span className="big-pill-mark"><LogoMark className="w-[58%]" /></span>
-          <span><b>Get help with Haq</b>No account needed</span>
+          <span><b>See the demo</b>Three fictional cases</span>
           <Icon name="arrow" className="size-7" />
         </Link>
       </div>

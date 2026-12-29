@@ -13,7 +13,7 @@ export const en = {
   secondsLeft: (n: number) => `${n} seconds left`,
   placeholder: "My flight was cancelled…",
   send: "Get my answer",
-  privacy: "Your voice and words are sent to Sarvam AI to prepare the answer. Your conversations are kept only in this browser.",
+  privacy: "Where voice is set up, recordings are sent to Sarvam AI. Typed messages will be sent there only when live answers open. Your conversations are kept only in this browser.",
 
   transcribing: "Writing down what you said…",
   answering: "Checking the official rule…",
@@ -28,6 +28,9 @@ export const en = {
   uncovered: "Haq only knows the rule for flights cancelled by the airline, so I won’t guess. For free legal help, call the legal aid helpline 15100.",
   waitingTitle: "This answer is waiting for a legal check",
   waiting: "Haq has a rule ready, but no legal professional has checked it yet. Until then, Haq won’t tell you what you’re owed. For free legal help, call the legal aid helpline 15100.",
+  notLive: "Live answers are not open to the public yet. A legal check is still pending.",
+  seeDemo: "See the demo with fictional cases",
+  privacyPage: "Privacy",
   unreviewed: "Not yet legally reviewed",
 
   coverage: "Haq covers flights cancelled by the airline, for now.",

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { Composer } from "@/components/composer";
 import { ConversationDrawer } from "@/components/conversation-drawer";
@@ -281,6 +282,9 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
               <div className="appear welcome flex flex-col justify-center py-8">
                 <h1 className="text-4xl font-semibold leading-tight text-navy sm:text-5xl">{t.heading}</h1>
                 <p className="mt-2 max-w-xl text-xl text-charcoal">{t.scope}</p>
+                <p className="mt-2 text-base">
+                  {t.notLive} <Link href="/demo" className="inline-flex min-h-11 items-center font-medium text-cobalt underline underline-offset-4 hover:text-navy">{t.seeDemo}</Link>
+                </p>
                 {!guided && !guiding && <GuideInvite t={t} onStart={startGuide} onLater={endGuide} />}
                 <h2 className="mt-8 text-base text-slate">{t.tryThese}</h2>
                 <ul className="mt-1 divide-y divide-line border-y border-line">
@@ -293,7 +297,10 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
                     </li>
                   ))}
                 </ul>
-                <p className="mt-6 text-base leading-snug text-slate md:hidden">{t.privacy}</p>
+                <p className="mt-6 text-base leading-snug text-slate">
+                  <span className="md:hidden">{t.privacy} </span>
+                  <Link href="/privacy" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-navy">{t.privacyPage}</Link>
+                </p>
               </div>
             ) : (
               <>

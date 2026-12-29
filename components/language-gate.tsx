@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LANGUAGES, type Language } from "@/lib/i18n";
 import { Icon } from "./icons";
 import { Logo } from "./logo";
@@ -30,6 +31,15 @@ export function LanguageGate({ onChoose }: { onChoose: (language: Language) => v
           </li>
         ))}
       </ul>
+      <nav aria-label="Demo, Privacy" className="flex flex-wrap justify-center gap-x-8 text-base">
+        {([["/demo", "ডেমো", "डेमो", "Demo"], ["/privacy", "গোপনীয়তা", "गोपनीयता", "Privacy"]] as const).map(([href, bn, hi, en]) => (
+          <Link key={href} href={href} className="flex min-h-11 items-center gap-2 font-medium text-navy underline underline-offset-4 hover:text-cobalt">
+            <span lang="bn">{bn}</span>
+            <span lang="hi">{hi}</span>
+            <span lang="en">{en}</span>
+          </Link>
+        ))}
+      </nav>
     </main>
   );
 }

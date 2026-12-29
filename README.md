@@ -6,7 +6,7 @@ When something goes wrong, most people in India do not know what they are owed, 
 
 Haq lets you say what happened, by voice or text, in English, Hindi or Bengali. It works out the facts, asks when something is unclear, explains what the official rule says, drafts the complaint, and helps with the next step.
 
-> **Scope today:** Haq is a prototype that covers one kind of grievance: **flights cancelled by the airline**. The wider goal is resolving consumer grievances across India. Its legal rule has not yet been reviewed by a qualified person, so a production build does not give legal answers. See [Limitations](#legal-and-safety-limitations).
+> **Scope today:** Haq is a prototype that covers one kind of grievance: **flights cancelled by the airline**. The wider goal is resolving consumer grievances across India. Its legal rule has not yet been reviewed by a qualified person, so the public site gives no reviewed legal answers, only the restricted, experimental Haq Airline Beta. See [Current Limitations](#current-limitations).
 
 <p align="center">
   <img src="components/landing/screens/desk-answer.webp" alt="Haq explains a cancelled flight and asks for the details that are missing" width="720">
@@ -250,7 +250,7 @@ e2e/                  Browser tests
 
 - **Haq is not a law firm** and does not replace a qualified lawyer.
 - **One rule.** Haq holds only the cancellation part of the DGCA rule on flight disruptions (Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4). Delays, denied boarding, trains, banking and shopping are not covered.
-- **Haq Airline Beta is experimental.** It is off unless the site's owner opens it. It gives marked, limited answers about one cancelled flight, without compensation amounts, although the rule has no legal review and the evaluation below was not passed. See [docs/register.md](docs/register.md).
+- **Haq Airline Beta is experimental.** It is off unless the site's owner opens it. It gives marked, limited answers about one cancelled flight, without compensation amounts, although the rule has no legal review and the evaluation below was not passed. See [Current Limitations](#current-limitations).
 - **The legal gate is closed in production.** A rule needs a verified source, a working implementation, review by a qualified person and approval by the owner. This rule has the first two. See [docs/register.md](docs/register.md).
 - **A prepared complaint is not a submitted one.** Haq cannot submit it or check whether it was sent.
 - **Statuses stay separate.** An acknowledgement is not a decision, unpaid money is not a refusal, and a refund does not by itself mean the case is resolved.
@@ -285,7 +285,20 @@ Haq's working prototype focuses on flight-related consumer grievances in India. 
 - **Checks on uncertain facts.** Code is designed to keep anything doubted, supposed or disputed from being stated as fact in a reply or a letter.
 - **Prepared, submitted, resolved.** Treats these as three different things. Haq prepares complaints and Gmail drafts, but does not submit or send them on the user's behalf.
 
-These work in local development. A production build withholds legal answers until the rule is reviewed and approved.
+These work in local development. The public site offers only the part described below, and the full workflow stays closed until the rule is reviewed and approved.
+
+### Current Limitations
+
+The public site runs **Haq Airline Beta**. It is a restricted experimental feature, not a fully validated legal advice service.
+
+- **Not validated by a lawyer.** The public airline grievance workflow is experimental and has not been independently validated by a lawyer.
+- **One kind of problem.** It currently supports only a single flight cancellation initiated by the airline.
+- **No compensation amounts.** Compensation calculations and specific amounts are disabled.
+- **One grievance per conversation.** Multiple flight grievances, or several problems in one conversation, are not supported.
+- **First complaint only.** Later-stage complaint tracking, escalation and resolution workflows are not available in the beta. The versions listed above run only in local development and are not validated.
+- **No other domains.** Other legal and consumer grievance domains remain disabled pending further source verification, testing and safety validation.
+- **No Gmail.** Gmail integration is currently disabled pending secure user authentication.
+- **Answers can be wrong.** Airline responses may be incomplete or inaccurate. Users must verify important information against official sources.
 
 ### Why the prototype starts with airlines
 

@@ -3,9 +3,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { LogoMark } from "@/components/logo";
+import { SiteNav } from "@/components/site-nav";
 import { sourceLink } from "@/lib/answer-parts";
 import SAMPLE from "@/lib/guide-sample.json";
 import { en } from "@/lib/i18n/en";
+import { SECTIONS } from "@/lib/sections";
 import { Flaps, Focus, Heading, Letter, Pen, Wave } from "./bits";
 import { Closing } from "./closing";
 import { CREDITS } from "./credits";
@@ -23,13 +25,6 @@ const display = Instrument_Sans({ variable: "--font-display", subsets: ["latin",
 const { answer } = SAMPLE.en;
 const [told, choice, amount, exceptions] = answer.owed.split(/(?<=\.) /);
 const DOCUMENT = sourceLink(answer.source)!;
-
-const NAV = [
-  ["#about", "What is Haq?"],
-  ["#how", "How it works"],
-  ["#features", "Features"],
-  ["#faq", "FAQ"],
-];
 
 const question = (language: "en" | "hi" | "bn") => <div className="sheet-say" lang={language}><Wave /><p>{SAMPLE[language].question}</p></div>;
 const note = (title: string, text: string) => <div className="sheet-note"><b>{title}</b><p>{text}</p></div>;
@@ -75,14 +70,7 @@ export function Landing() {
     <div className={`for-desktops landing ${display.variable}`}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-navy focus:px-5 focus:py-3 focus:text-white">Skip to the main content</a>
 
-      <header className="dock">
-        <Link href="/" aria-label="Haq, top of the page" className="dock-mark"><LogoMark className="w-6" /></Link>
-        <nav aria-label="Main">
-          {NAV.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
-          <Link href="/demo">Demo</Link>
-        </nav>
-        <Link href="/app" className="dock-open">Open Haq</Link>
-      </header>
+      <header><SiteNav here="/" /></header>
 
       <main id="main">
         <section className="hero">
@@ -187,13 +175,14 @@ export function Landing() {
         <div className="wrap">
           <div className="footer-top">
             <div>
-              <p className="footer-name"><LogoMark className="w-9" />Haq</p>
+              <Link href="/" className="footer-name"><LogoMark className="w-9" />Haq</Link>
               <p className="mt-4 max-w-sm">General information, not legal advice. Haq is not a government service.</p>
             </div>
             <nav aria-label="Footer">
               <ul>
-                {NAV.map(([href, label]) => <li key={href}><a href={href}>{label}</a></li>)}
+                {SECTIONS.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}
                 <li><Link href="/demo">Demo</Link></li>
+                <li><Link href="/privacy">Privacy</Link></li>
                 <li><Link href="/app">Open Haq</Link></li>
               </ul>
               <ul>

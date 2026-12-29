@@ -1,6 +1,6 @@
 import { LANGUAGES, type Language, type Text } from "@/lib/i18n";
+import { BrandLink } from "./brand-link";
 import { Icon } from "./icons";
-import { Logo } from "./logo";
 
 type Props = {
   t: Text;
@@ -24,10 +24,7 @@ export function SiteHeader({ t, language, onLanguage, sidebarOpen, onShowSidebar
           <Icon name="sidebar" />
         </button>
       )}
-      <p className={`flex items-center gap-2.5 text-2xl font-semibold leading-none text-navy ${sidebarOpen ? "md:hidden" : ""}`}>
-        <Logo className="size-9 shrink-0" />
-        {t.brand}
-      </p>
+      <BrandLink name={t.brand} className={sidebarOpen ? "md:hidden" : ""} />
       <div className="ml-auto flex items-center gap-2">
         {!sidebarOpen && (
           <button type="button" onClick={onGuide ?? undefined} disabled={!onGuide} aria-label={t.guide.open} title={t.guide.open} className="icon-button hidden disabled:opacity-50 md:flex">

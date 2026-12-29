@@ -1,4 +1,4 @@
-/* Phones see the splash, everything else sees the landing page. Same condition as splash.tsx. */
+/* Phones see the splash while it is there, everything else sees the landing page. Same condition as splash.tsx. */
 .for-phones {
   display: none;
 }
@@ -8,7 +8,7 @@
     display: flex;
   }
 
-  .for-desktops {
+  .for-phones ~ .for-desktops {
     display: none;
   }
 }
@@ -186,65 +186,6 @@ html:has(.landing) {
 
 .pill-light:hover {
   background: #e0dfdb;
-}
-
-/* The dock: always at hand, at the bottom of the window. */
-.dock {
-  position: fixed;
-  bottom: 1.25rem;
-  left: 50%;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  border-radius: 2rem;
-  background: var(--color-navy);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 0 0 1px rgb(255 255 255 / 0.08), 0 1rem 2.5rem rgb(11 20 51 / 0.28);
-  padding: 0.35rem;
-  color: #fff;
-  font-size: 1rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-  translate: -50% 0;
-}
-
-.dock nav {
-  display: flex;
-}
-
-.dock a {
-  display: flex;
-  min-height: 2.75rem;
-  align-items: center;
-  border-radius: 1.5rem;
-  padding-inline: 1rem;
-  transition: background-color 200ms, color 200ms;
-}
-
-.dock nav a {
-  color: #c3cae6;
-}
-
-.dock nav a:hover {
-  color: #fff;
-}
-
-.dock .dock-mark {
-  width: 2.75rem;
-  justify-content: center;
-  padding: 0;
-}
-
-.dock .dock-open {
-  margin-left: 0.35rem;
-  background: #fff;
-  color: var(--color-navy);
-}
-
-.dock .dock-open:hover {
-  background: var(--color-cobalt);
-  color: #fff;
 }
 
 /* Hero */
@@ -1608,7 +1549,7 @@ html:has(.landing) {
 }
 
 /* On dark or cobalt areas the usual focus ring would be hard to see. */
-.landing :is(.dock, .closing, .footer) :focus-visible {
+.landing :is(.closing, .footer) :focus-visible {
   outline-color: var(--color-coral);
 }
 
@@ -1693,10 +1634,6 @@ html:has(.landing) {
     padding: 1.6em;
   }
 
-  .dock .dock-mark {
-    display: none;
-  }
-
   .phone {
     border-width: 0.3rem;
     border-radius: 1.6rem;
@@ -1712,6 +1649,155 @@ html:has(.landing) {
   }
 }
 
+/* Phones: one column, and no moving walls behind the words. */
+@media (max-width: 47.99rem) {
+  .walls,
+  .hero-pause,
+  .paper,
+  .ruler,
+  .step-markers,
+  .step-scene {
+    display: none;
+  }
+
+  .hero {
+    height: auto;
+    min-height: min(100svh, 46rem);
+    padding: 3rem 1.5rem 6rem;
+  }
+
+  .hero-centre {
+    padding-bottom: 0;
+  }
+
+  .hero-status {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.4rem, 11vw, 3.5rem);
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  .hero-actions {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .title {
+    font-size: 2.25rem;
+  }
+
+  .plain,
+  .step-card,
+  .tiles,
+  .why {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plain {
+    padding: 2rem 1.5rem;
+  }
+
+  .steps,
+  .steps-stage,
+  .step-cards {
+    height: auto;
+    min-height: 0;
+  }
+
+  .steps {
+    margin-top: 4rem;
+  }
+
+  .steps-stage {
+    position: static;
+    padding-block: 0;
+  }
+
+  .step-cards {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 2rem;
+  }
+
+  .step-card {
+    position: static;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .step-card .step-words {
+    transform: none;
+  }
+
+  .step-words h3 {
+    margin-top: 1rem;
+  }
+
+  .coverage {
+    margin-top: 4rem;
+    padding-block: 3rem;
+  }
+
+  .board,
+  .board tbody {
+    display: block;
+  }
+
+  .board tr {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 1rem;
+    border-top: 1px solid rgb(255 255 255 / 0.16);
+    padding-block: 1.1rem;
+  }
+
+  .board tr > * {
+    border: 0;
+    padding: 0 !important;
+  }
+
+  .board tr > :nth-child(2) {
+    grid-area: 2 / 1 / auto / span 2;
+  }
+
+  .board tr > :last-child {
+    width: auto;
+  }
+
+  .phone-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .why {
+    gap: 2rem;
+    padding: 3rem 1.5rem;
+  }
+
+  .why-photo,
+  .why-words {
+    grid-area: auto;
+  }
+
+  .footer-top,
+  .footer nav {
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .footer-privacy {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .footer-credits ul {
+    columns: 1;
+  }
+}
+
 /* Movement. Everything is complete and in place without it. */
 @media (prefers-reduced-motion: no-preference) {
   .hero-centre > * {
@@ -1724,7 +1810,7 @@ html:has(.landing) {
   .hero-centre > :nth-child(5) { --n: 4; }
   .hero-centre > :nth-child(6) { --n: 5; }
 
-  .dock {
+  .landing .dock {
     animation: dock-in 900ms 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
 

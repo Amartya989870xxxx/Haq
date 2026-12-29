@@ -7,13 +7,15 @@ import { Logo } from "./logo";
 export function LanguageGate({ onChoose }: { onChoose: (language: Language) => void }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-9 px-5 py-10">
-      <h1 className="flex items-center gap-4 text-4xl font-semibold leading-none text-navy">
-        <Logo className="size-14 shrink-0" />
-        <span className="flex flex-wrap gap-x-3">
-          <span lang="bn">হক</span>
-          <span lang="hi">हक़</span>
-          <span lang="en">Haq</span>
-        </span>
+      <h1 className="text-4xl font-semibold leading-none text-navy">
+        <Link href="/" className="flex w-fit items-center gap-4">
+          <Logo className="size-14 shrink-0" />
+          <span className="flex flex-wrap gap-x-3">
+            <span lang="bn">হক</span>
+            <span lang="hi">हक़</span>
+            <span lang="en">Haq</span>
+          </span>
+        </Link>
       </h1>
       <ul className="space-y-3">
         {LANGUAGES.map(({ code, name, start, free }) => (

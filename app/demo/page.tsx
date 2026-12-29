@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CasePicker } from "@/components/demo/case-picker";
+import { Player } from "@/components/demo/player";
 import { RecordedCaseView } from "@/components/demo/recorded-case";
 import { PlainPage } from "@/components/plain-page";
 import CASES from "@/lib/demo/cases.json";
@@ -32,7 +33,7 @@ export default function Page() {
           <h2 id="video" className="text-xl font-semibold text-navy">Watch the demo video</h2>
           <div className="mt-3 aspect-video overflow-hidden rounded-2xl bg-navy shadow-raised">
             {player ? (
-              <iframe src={player} title="Haq product demonstration video" allow="autoplay; fullscreen" allowFullScreen className="size-full" />
+              <Player src={player} />
             ) : (
               <p className="flex size-full items-center justify-center p-6 text-center text-white">The demo video is not here yet. The three cases below show the same journey.</p>
             )}

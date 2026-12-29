@@ -1,6 +1,6 @@
+import { BrandLink } from "./brand-link";
 import { ConversationList, type ListProps } from "./conversation-list";
 import { Icon } from "./icons";
-import { Logo } from "./logo";
 
 type Props = ListProps & {
   open: boolean;
@@ -16,10 +16,7 @@ export function Sidebar({ open, onHide, onNew, onGuide, ...list }: Props) {
     <aside data-guide="conversations" inert={!open} className={`hidden shrink-0 overflow-hidden bg-cream transition-[width] duration-300 md:block ${open ? "w-72" : "w-0"}`}>
       <div className="flex h-full w-72 flex-col border-r border-line p-4">
         <div className="flex items-center justify-between">
-          <p className="flex items-center gap-2.5 text-2xl font-semibold leading-none text-navy">
-            <Logo className="size-9 shrink-0" />
-            {t.brand}
-          </p>
+          <BrandLink name={t.brand} />
           <button type="button" onClick={onHide} aria-label={t.hideSidebar} title={t.hideSidebar} className="icon-button">
             <Icon name="sidebar" />
           </button>

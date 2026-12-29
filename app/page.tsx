@@ -7,8 +7,8 @@ export const metadata: Metadata = {
   description: "Haq is a prototype for understanding your rights in Hindi, Bengali or English. See it in a video and three fictional cases.",
 };
 
-// Wide screens get the landing page. Phones get a short splash that opens the assistant at /app.
-// The choice is made in CSS, so neither one flashes on the wrong screen.
+// Wide screens get the landing page. Phones get a short splash that opens the assistant at /app, and the
+// landing page once they come back here from it. The choice is made in CSS, so neither one flashes on the wrong screen.
 export default function Page() {
   return (
     <>

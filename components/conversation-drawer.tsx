@@ -1,7 +1,7 @@
 import { useEffect, useState, type RefObject } from "react";
+import { BrandLink } from "./brand-link";
 import { ConversationList, type ListProps } from "./conversation-list";
 import { Icon } from "./icons";
-import { Logo } from "./logo";
 
 type Props = ListProps & {
   drawer: RefObject<HTMLDialogElement | null>;
@@ -38,10 +38,7 @@ export function ConversationDrawer({ drawer, onNew, onGuide, ...list }: Props) {
     >
       <div className="flex h-full flex-col p-4">
         <div className="flex items-center justify-between">
-          <p className="flex items-center gap-2.5 text-2xl font-semibold leading-none text-navy">
-            <Logo className="size-9 shrink-0" />
-            {t.brand}
-          </p>
+          <BrandLink name={t.brand} onClick={() => leave()} />
           <button type="button" onClick={() => leave()} aria-label={t.dismiss} className="icon-button">
             <Icon name="close" />
           </button>

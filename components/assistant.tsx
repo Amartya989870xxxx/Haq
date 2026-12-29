@@ -28,7 +28,11 @@ export function Assistant() {
   const ui = preferences?.ui;
 
   useEffect(() => {
-    if (ui) document.documentElement.lang = ui;
+    if (!ui) return;
+    document.documentElement.lang = ui;
+    return () => {
+      document.documentElement.lang = "en"; // the other pages
+    };
   }, [ui]);
 
   if (!preferences) return <PageSkeleton />;

@@ -19,6 +19,22 @@ export function useRecorder(onAudio: (audio: Blob) => void, onError: (error: Err
   const [secondsLeft, setSecondsLeft] = useState(MAX_SECONDS);
   const recorder = useRef<MediaRecorder | null>(null);
 
+  // Leaving the page drops the recording and lets go of the microphone. Nothing is sent.
+  // Next.js keeps the page that was left, so the button has to be ready again when the person comes back.
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      const rec = recorder.current;
+      if (rec?.state !== "recording") return;
+      rec.onstop = null;
+      rec.stop();
+      rec.stream.getTracks().forEach((track) => track.stop());
+      setState("idle");
+    };
+  }, []);
+
   useEffect(() => {
     if (state !== "recording") return;
     const endsAt = Date.now() + MAX_SECONDS * 1000;
@@ -37,6 +53,10 @@ export function useRecorder(onAudio: (audio: Blob) => void, onError: (error: Err
     let stream: MediaStream | undefined;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (gone.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return setState("idle");
+      }
       // Chrome records webm, Safari records mp4. Saaras accepts both.
       const rec = new MediaRecorder(stream);
       const tracks = stream.getTracks();

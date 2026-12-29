@@ -132,7 +132,6 @@ Passing tests are no evidence that the target is met. That needs a new frozen se
 **Known limits**
 
 - Doubt, ticket cost, questions about details, demands for a guarantee and news of a cancellation are read from word lists. An unusual wording can be missed, or bring a needless question. Two different amounts for the ticket in one message, without a "not", are not read as a correction.
-- Reading an answer to "who cancelled?" is slow for some deliberately odd texts. See "Known gaps" in `security.md`.
 - A message about several problems is cut into parts by code (`lib/parts.ts`), and each part is read by itself. Where there is no word to cut at, or a name fits two problems, Haq asks and does not guess.
 - "Two refused and one paid", without names, is asked about.
 - "Two hours pehle" and "dui ghonta age" can mean "ago" or "before departure". So can "two hours earlier". They count as time before departure only where the person's own words say so ("udaan se 2 ghante pehle"), or where they answer Haq's "how long before departure were you told?". Sarvam pointing at them is not enough. Without that Haq keeps the words and asks. It does not ask where the time cannot change the answer, such as after bad weather. The English "two hours before" is taken as before departure.

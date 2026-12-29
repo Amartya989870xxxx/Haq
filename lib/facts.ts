@@ -760,6 +760,7 @@ export function readDoer(rawQuestion: string): { who: Doer | null; denied: Doer[
   let isOnly = true;
   const named: Doer[] = []; // "the airline, not me": a name alone, which counts when all the rest is about the same thing
   const pieces = text.split(DOER_CUT).map((one) => one.trim()).filter((one) => /[\p{L}\p{N}]/u.test(one));
+  if (pieces.length > 30) return none; // more pieces than the 30 words above: "1,1,1,1". No answer, and slow to read
   let from = 0;
   for (const piece of pieces) {
     const start = text.indexOf(piece, from);

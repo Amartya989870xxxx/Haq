@@ -51,7 +51,8 @@ Each needs evidence, not only code. Remove a row only when its "Done when" is tr
 | 2 | The production legal gate is closed | A qualified person has signed the current version of the rule, and the owner has approved it (`register.md`). No setting may stand in for this |
 | 3 | The privacy page has not been reviewed, and neither have saved conversations | Someone qualified has checked `/privacy` against the code. Someone has decided how long conversations stay there, and how to delete them all |
 | 4 | The gaps in `security.md` | Each is fixed, or accepted in writing by the owner |
-| 5 | Slow reading of deliberately odd text (`security.md`). It must be fixed before the legal gate opens | The slowest history of 60 messages is measured again and no longer holds up the server, and every test for doubted facts still passes |
+
+**Haq Airline Beta is an exception the owner can choose, not a way past this list.** `HAQ_AIRLINE_BETA=on` opens limited, marked, experimental answers with blockers 2 and 3 still open. See `register.md`. It sends typed messages to Sarvam and uses the limits `HAQ_ANSWERS_PER_MINUTE`, `HAQ_ANSWERS_PER_DAY` and `HAQ_ANSWERS_PER_DAY_EVERYONE`. A setting counts only from the next deployment. To close the beta, remove it and deploy again.
 
 ## What works without the legal gate
 

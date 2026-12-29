@@ -108,3 +108,13 @@ export function mayAnswer(rule: Rule, env: Record<string, string | undefined> = 
   if (env.NODE_ENV === "development") return true;
   return env.HAQ_UNREVIEWED_RULES === "local" && (host === null || /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host));
 }
+
+// Haq Airline Beta: experimental answers about a cancelled flight, while the rule has no legal review.
+// The owner of the site opens it with a setting on the server, and nothing else does. It signs nothing:
+// mayAnswer stays closed, every reply is marked, and lib/beta.ts holds back what is not safe enough.
+// Once the rule is signed there is no beta. Each other rule would need a decision of its own.
+export function mayTryBeta(rule: Rule, env: Record<string, string | undefined> = process.env, source?: Source) {
+  const status = statusOf(rule, source);
+  if (!status.sourceVerified || !status.interpretationImplemented || (status.legalReviewCompleted && status.productionApproved)) return false;
+  return rule.source === FLIGHT_CANCELLATION.source && rule.version === FLIGHT_CANCELLATION.version && env.HAQ_AIRLINE_BETA === "on";
+}

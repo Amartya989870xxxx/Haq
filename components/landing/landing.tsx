@@ -63,7 +63,7 @@ const PRINCIPLES = [
 ];
 
 const FAQ = [
-  { q: "What can Haq help me with today?", a: "For now, this site is a demonstration. The prototype covers flights that an airline has cancelled, and the demo page shows it with three fictional cases. Live answers are closed until a legal professional has reviewed the rule. If you ask the app about a real flight, it will tell you so. Everything else listed above is planned." },
+  { q: "What can Haq help me with today?", a: "For now, this site is a demonstration. The prototype covers flights that an airline has cancelled, and the demo page shows it with three fictional cases. No legal professional has reviewed the rule yet. Where Haq Airline Beta is open, the app gives experimental answers about a cancelled flight and marks each one. Where it is closed, the app tells you so. Everything else listed above is planned." },
   { q: "Is this legal advice?", a: "No. Haq gives general information about official rules. It isn’t a lawyer, and its wording has not yet been reviewed by one. Each answer links to the official document so you can check it. For free legal help, you can call the legal aid helpline 15100." },
   { q: "Which languages can I use?", a: "Haq is built for Hindi, Bengali and English, typed or spoken. The demo has one case in each language. Voice depends on a speech service and may not be available on this site." },
   { q: "Will Haq send emails for me?", a: "No. Haq only prepares drafts, and you send them yourself. The prototype can also save a letter as a Gmail draft, but only where that has been set up." },
@@ -205,7 +205,7 @@ export function Landing() {
           </div>
           <div id="privacy" className="footer-privacy">
             <h2>Privacy</h2>
-            <p>When voice and live answers are on, your words are sent to Sarvam AI, which turns speech into text and reads your message. <Link href="/privacy" className="underline">Read the privacy page</Link></p>
+            <p>When voice or Haq Airline Beta is on, your words are sent to Sarvam AI, which turns speech into text and reads your message. <Link href="/privacy" className="underline">Read the privacy page</Link></p>
             <p>Your conversations are saved only in your own browser. You can delete them there at any time.</p>
             <p>Where Gmail is set up and you connect it, Haq keeps that permission encrypted for up to 7 days, or until you disconnect. It saves drafts and never reads or sends your email.</p>
           </div>

@@ -37,7 +37,7 @@ export default function Page() {
               <p className="flex size-full items-center justify-center p-6 text-center text-white">The demo video is not here yet. The three cases below show the same journey.</p>
             )}
           </div>
-          {player && <p className="mt-2 text-base text-slate">Recorded on a development version of Haq. The video names a real airline, and its answers and compensation amount have not been reviewed by a lawyer. Live answers are not open on this site. Played from Google Drive. <a href={DEMO_VIDEO_URL} target="_blank" rel="noreferrer" className={`${link} inline-flex min-h-11 items-center`}>Open the video in a new tab</a></p>}
+          {player && <p className="mt-2 text-base text-slate">Recorded on a development version of Haq. The video names a real airline, and its answers and compensation amount have not been reviewed by a lawyer. Anything the app itself answers is experimental and not legally reviewed. Played from Google Drive. <a href={DEMO_VIDEO_URL} target="_blank" rel="noreferrer" className={`${link} inline-flex min-h-11 items-center`}>Open the video in a new tab</a></p>}
         </section>
       </section>
 
@@ -70,7 +70,7 @@ export default function Page() {
             <h3 className="text-xl font-semibold text-navy">Not live yet</h3>
             <ul className="mt-2 list-disc space-y-2 pl-5">
               <li>For the three written cases, no AI model was called. We wrote by hand what Sarvam AI would pick out of each message.</li>
-              <li>Live answers stay closed until a qualified person has reviewed the rule. If you type a question in the app, it tells you so.</li>
+              <li>No qualified person has reviewed the rule yet. The app either says that an answer is waiting for a legal check, or, where Haq Airline Beta is open, marks its answers as experimental.</li>
               <li>Haq has not yet passed its own acceptance test for understanding messages safely.</li>
               <li>A fluent reader still has to check the Hindi and Bengali.</li>
             </ul>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { BetaNotice } from "@/components/beta-notice";
 import { Composer } from "@/components/composer";
 import { ConversationDrawer } from "@/components/conversation-drawer";
 import type { Gmail, GmailResult } from "@/components/gmail-button";
@@ -59,6 +60,7 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
   const [returned, setReturned] = useState<Gmail["returned"]>(back.pending && { turnId: back.pending.turnId, airline: back.pending.airline, result: back.result });
   const [gmail, setGmail] = useState({ available: false, connected: false });
   const [gmailOff, setGmailOff] = useState(false); // only once the server has said so
+  const [beta, setBeta] = useState(false); // Haq Airline Beta, once the server has said it is open
   const [error, setError] = useState<ErrorKey | null>(null); // microphone and speech problems
   // A recording that was not written down. It stays until it is sent, replaced or put away.
   const [unsent, setUnsent] = useState<{ conversationId: string; audio: Blob; failure: ErrorKey } | null>(null);
@@ -99,6 +101,10 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
         setGmailOff(!status.available);
       })
       .catch(() => {}); // Gmail stays hidden. Copying the letter still works.
+    fetch("/api/beta")
+      .then((res) => res.json())
+      .then(({ airline }: { airline?: boolean }) => setBeta(airline === true))
+      .catch(() => {}); // Beta replies are marked one by one as well.
   }, []);
 
   const gmailProps: Gmail = {
@@ -282,12 +288,14 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
             </div>
           )}
           <div hidden={showExample} className="mx-auto max-w-3xl">
+            {beta && turns.length > 0 && <BetaNotice t={t} />}
             {turns.length === 0 ? (
               <div className="appear welcome flex flex-col justify-center py-8">
                 <h1 className="text-4xl font-semibold leading-tight text-navy sm:text-5xl">{t.heading}</h1>
                 <p className="mt-2 max-w-xl text-xl text-charcoal">{t.scope}</p>
+                {beta && <BetaNotice t={t} />}
                 <p className="mt-2 text-base">
-                  {t.notLive} <Link href="/demo" className="inline-flex min-h-11 items-center font-medium text-cobalt underline underline-offset-4 hover:text-navy">{t.seeDemo}</Link>
+                  {!beta && t.notLive} <Link href="/demo" className="inline-flex min-h-11 items-center font-medium text-cobalt underline underline-offset-4 hover:text-navy">{t.seeDemo}</Link>
                 </p>
                 {!guided && !guiding && <GuideInvite t={t} onStart={startGuide} onLater={endGuide} />}
                 <h2 className="mt-8 text-base text-slate">{t.tryThese}</h2>
@@ -302,7 +310,7 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
                   ))}
                 </ul>
                 <p className="mt-6 text-base leading-snug text-slate">
-                  <span className="md:hidden">{t.privacy} </span>
+                  <span className="md:hidden">{!beta && t.privacy} </span>
                   <Link href="/privacy" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-navy">{t.privacyPage}</Link>
                 </p>
               </div>
@@ -352,6 +360,7 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
             setError(null);
             if (waiting) setUnsent(null);
           }}
+          beta={beta}
           gmailOff={gmailOff}
           onResend={waiting && !error ? () => void transcribe(waiting.audio) : null}
         />

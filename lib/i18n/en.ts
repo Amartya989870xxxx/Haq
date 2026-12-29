@@ -85,6 +85,15 @@ export const en = {
     checked: (date: string) => `Checked on ${date}.`,
   },
 
+  beta: {
+    name: "Haq Airline Beta — Experimental Feature",
+    text: "Haq's airline grievance assistant is currently under development. Its responses may contain incomplete or inaccurate information and should not be treated as verified legal advice. Please verify important information with official sources before taking action.",
+    sent: "Your messages are sent to Sarvam AI to pick out the facts. Don’t enter ID numbers, card or bank details.",
+    label: "Beta response",
+    check: "Experimental and not legally reviewed. Verify it with the official source.",
+    coverage: "Haq Airline Beta: experimental, and only for one flight cancelled by the airline.",
+  },
+
   gmail: {
     off: {
       name: "Gmail integration",

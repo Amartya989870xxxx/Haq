@@ -12,8 +12,8 @@ const PARTS: { title: string; points: string[] }[] = [
     title: "What you type",
     points: [
       "Your message, and the earlier messages in that conversation, go to Haq’s server so that it can reply.",
-      "Live answers are closed until a legal review is done. Until then the server only replies that the answer is waiting for a legal check. It does not pass your message on to Sarvam AI.",
-      "When live answers open, your message, recent earlier messages in that conversation and a summary of your case will be sent to Sarvam AI, which picks out the facts.",
+      "Haq’s rule has had no legal review yet. Where Haq Airline Beta is closed, the server only replies that the answer is waiting for a legal check, and does not pass your message on to Sarvam AI.",
+      "Where Haq Airline Beta is open, the app says so. Your message, recent earlier messages in that conversation and a summary of your case are then sent to Sarvam AI, which picks out the facts.",
       "Haq’s server has no database of conversations, and its own error log does not include what you wrote.",
     ],
   },
@@ -21,7 +21,7 @@ const PARTS: { title: string; points: string[] }[] = [
     title: "What you say aloud",
     points: [
       "The microphone is used only after you tap the microphone button and your browser allows it.",
-      "The recording goes to Haq’s server. Where voice is set up, the server sends it to Sarvam AI to be written down, even while live answers are closed. Where it is not set up, you get a message that voice is not available.",
+      "The recording goes to Haq’s server. Where voice is set up, the server sends it to Sarvam AI to be written down, even where Haq Airline Beta is closed. Where it is not set up, you get a message that voice is not available.",
       "Haq’s server does not save the recording.",
     ],
   },

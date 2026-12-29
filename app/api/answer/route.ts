@@ -2,6 +2,7 @@
 // The model only returns quotes. Code checks each quote against the question, reads the
 // facts from it, applies the DGCA rule and writes every sentence from fixed wording.
 import { EVENTS, MAX_CASES, MAX_LENGTH, QUOTES, casesOf, type CaseRecord, type Entry, type PartRecord, type Quotes } from "../../../lib/case-record.ts";
+import { limitToBeta, type Asked } from "../../../lib/beta.ts";
 import { readAnswer, YES_FIRST } from "../../../lib/answers.ts";
 import { evidenceFor, readMove, reportsAnother } from "../../../lib/attribution.ts";
 import type { Evidence } from "../../../lib/ledger.ts";
@@ -14,7 +15,7 @@ import { indiaToday, readOnlyDate } from "../../../lib/dates.ts";
 import { airlinesIn, isNoName, isOnlyAirline, readOrigin } from "../../../lib/details.ts";
 import { findNotice, findQuotes, groundIn, isReported, normalize, ownWords, readEvent, TIME_WORD } from "../../../lib/facts.ts";
 import { splitMessage, type Part } from "../../../lib/parts.ts";
-import { FLIGHT_CANCELLATION as RULE, mayAnswer } from "../../../lib/register/rules.ts";
+import { FLIGHT_CANCELLATION as RULE, mayAnswer, mayTryBeta } from "../../../lib/register/rules.ts";
 import { logProblem, SafeError } from "../../../lib/guard/log.ts";
 import { takePlace } from "../../../lib/guard/limits.ts";
 import { guarded, problem, readBody } from "../../../lib/guard/request.ts";
@@ -145,9 +146,13 @@ function settlesLast(entries: Entry[], question: string, reading: Reading | null
   return namedCase(question, ids.map((id) => buildCase(entries, id))) === place && (status === "not_said" || status === waiting.understanding?.status);
 }
 
-export const POST = guarded("answer", respond);
+export const POST = guarded("answer", async (request) => {
+  const beta: { asked?: Asked } = {};
+  const res = await respond(request, beta);
+  return beta.asked && res.ok ? Response.json(limitToBeta(await res.json(), beta.asked)) : res;
+});
 
-async function respond(request: Request): Promise<Response> {
+async function respond(request: Request, beta: { asked?: Asked }): Promise<Response> {
   const body = await readBody(request, MAX_BYTES);
   if (!body) return problem("too_large", 413);
   const input = parseJson(body);
@@ -158,7 +163,10 @@ async function respond(request: Request): Promise<Response> {
   if (!history || !Number.isInteger(taken) || taken < 0 || taken > MAX_CASES) return problem("bad_request", 400);
 
   // Nobody qualified has checked the rule yet, so outside development Haq must not say what is owed.
-  if (!mayAnswer(RULE, process.env, request.headers.get("host"))) return Response.json({ covered: false, waiting: true });
+  // The beta says less, and marks it: see lib/beta.ts.
+  const isBeta = mayTryBeta(RULE);
+  if (isBeta) beta.asked = { question, history, lang: languageOf(input.languageCode) };
+  else if (!mayAnswer(RULE, process.env, request.headers.get("host"))) return Response.json({ covered: false, waiting: true });
 
   const apiKey = process.env.SARVAM_API_KEY;
   if (!apiKey) {

@@ -250,6 +250,7 @@ e2e/                  Browser tests
 
 - **Haq is not a law firm** and does not replace a qualified lawyer.
 - **One rule.** Haq holds only the cancellation part of the DGCA rule on flight disruptions (Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4). Delays, denied boarding, trains, banking and shopping are not covered.
+- **Haq Airline Beta is experimental.** It is off unless the site's owner opens it. It gives marked, limited answers about one cancelled flight, without compensation amounts, although the rule has no legal review and the evaluation below was not passed. See [docs/register.md](docs/register.md).
 - **The legal gate is closed in production.** A rule needs a verified source, a working implementation, review by a qualified person and approval by the owner. This rule has the first two. See [docs/register.md](docs/register.md).
 - **A prepared complaint is not a submitted one.** Haq cannot submit it or check whether it was sent.
 - **Statuses stay separate.** An acknowledgement is not a decision, unpaid money is not a refusal, and a refund does not by itself mean the case is resolved.

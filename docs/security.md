@@ -62,7 +62,7 @@ What blocks a public link is in `deployment.md`.
 - Visitors behind one address share its limits. Many Indian mobile networks put many people behind one address, so real people may be refused. Watch the 429 rate and raise the limits if needed.
 - Someone with many addresses can use up the daily total for everyone. Bot protection at the host is the next step if that happens.
 - The Gmail routes have no usage limits.
-- Some deliberately odd text is slow to read. A message of 1,000 characters made only of repeated digits and commas takes about 47 ms in `readDoer` (`lib/facts.ts`), where it took about 1 ms before doubt was checked. A history of 60 such messages took 3.8 seconds on a developer's computer, which would keep one server busy. Ordinary messages are not noticeably affected. In production this code is not reached while the legal gate is closed. **Fix it before the gate opens**, without weakening the check for doubt.
+- Deliberately odd text is still slower than ordinary text. `readDoer` was fixed: 1,000 characters of digits and commas took 47 to 75 ms and now take under 1 ms. But a history of 60 such messages still takes about 1.5 seconds on a developer's computer, where it took 3.8, spread over many small checks. The usage limits come first, so one visitor can do this at most as often as `HAQ_ANSWERS_PER_MINUTE` allows.
 - Redis was tested with a real Redis on a developer's computer and a stand-in for Upstash's HTTPS API, not with an Upstash database.
 - Conversations are kept unencrypted in the person's own browser. Anyone using that browser can read them.
 - The person's message is sent to Sarvam. `/privacy` says so. Nobody has reviewed that page independently.

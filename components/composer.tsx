@@ -20,12 +20,13 @@ type Props = {
   onAnswerLanguage: (language: Preferences["answer"]) => void;
   error: ErrorKey | null;
   onDismiss: () => void;
+  beta: boolean; // Haq Airline Beta is open
   gmailOff: boolean; // this site has no Gmail, so the person is told
   onResend: (() => void) | null; // sends a recording that did not get through, when there is one
 };
 
 export function Composer(props: Props) {
-  const { t, input, draft, onDraft, onSend, busy, first, recorder, onSpeak, answerLanguage, onAnswerLanguage, error, onDismiss, gmailOff, onResend } = props;
+  const { t, input, draft, onDraft, onSend, busy, first, recorder, onSpeak, answerLanguage, onAnswerLanguage, error, onDismiss, beta, gmailOff, onResend } = props;
   const starting = recorder.state === "starting";
   const canSend = draft.trim() !== "" && !busy && !starting;
 
@@ -100,7 +101,7 @@ export function Composer(props: Props) {
             </>
           )}
         </form>
-        <p className="mt-2 text-center text-sm leading-snug text-slate">{t.coverage}</p>
+        <p className="mt-2 text-center text-sm leading-snug text-slate">{beta ? t.beta.coverage : t.coverage}</p>
       </div>
     </div>
   );

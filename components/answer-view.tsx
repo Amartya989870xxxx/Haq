@@ -17,6 +17,7 @@ type Recovered = { id: string; record: CaseRecord };
 export type Answer =
   | {
       covered: false;
+      beta?: boolean; // from Haq Airline Beta, and shown as experimental
       waiting?: boolean; // there is a rule, but nobody has signed it off
       message?: string; // Haq asks something back, or answers a thank you
       reply?: Reply; // a short answer to a follow-up
@@ -25,6 +26,7 @@ export type Answer =
     }
   | {
       covered: true;
+      beta?: boolean;
       owed: string;
       steps: string[];
       complaint: string;

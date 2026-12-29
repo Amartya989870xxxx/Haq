@@ -30,7 +30,7 @@ function Tile({ title, text, look, children }: { title: string; text: string; lo
 export function Features() {
   return (
     <section id="features" className="scroll-mt-10 pt-[11vw]">
-      <Heading strong="Six things it does." quiet="Built in the prototype, not open to the public yet." className="mx-auto text-center" />
+      <Heading strong="Six things it does." quiet="Built in the prototype, and not all open to the public yet." className="mx-auto text-center" />
       <ul className="tiles">
         <Tile look="bg-cobalt text-white" title="Your language, throughout" text="Ask and get answers in Hindi, Bengali or English. You can switch at any time.">
           <div className="fan"><Phone src={homeBengali} /><Phone src={homeHindi} /><Phone src={homeEnglish} /></div>

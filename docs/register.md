@@ -33,6 +33,20 @@ Recorded on 28 December 2026. None is solved by a passing test.
 2. **The operating airline is not reliably identified.** On a shared flight, one airline can sell the ticket and another operate the flight. Haq takes the airline the person names as the operator unless they say otherwise.
 3. **Four legal interpretations await human legal review.** They are marked in this file. Naming an amount only for listed airlines is a product-safety decision by the project owner. It is not legal approval of any rule.
 
+## Haq Airline Beta
+
+`HAQ_AIRLINE_BETA=on` on the server opens experimental answers about a cancelled flight while the rule is unsigned. It is off unless set to exactly `on`, and is the owner's decision to take a known risk. **It is not a legal review and not production approval.** `mayAnswer` stays closed, and `mayTryBeta` stops counting once the rule is signed.
+
+Why it does less than the whole workflow: the last frozen evaluation scored 53 understood and 87 safe, against targets of 95 and 100. `lib/beta.ts` is the last step for every beta reply:
+
+| Allowed, marked "Beta response" | Held back |
+|---|---|
+| What the rule says for one flight cancelled by the airline, with its source | Every compensation amount (the airline lists are not verified) |
+| Questions about what is missing | A second problem in the same conversation, and every other domain |
+| A draft of the first complaint, the airline's first contact, what to keep | News about complaints or money, and Nodal Officer, Appellate Authority and AirSewa letters |
+
+These limits do not make understanding better. Haq can still misread a message.
+
 ## Signing a rule
 
 1. The reviewer reads the official document, the rule in `rules.ts`, and the wording in `lib/answer.ts` and `lib/reply.ts` in all three languages.

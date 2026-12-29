@@ -53,6 +53,11 @@ export function TurnView({ t, turn, latest, busy, animate, gmail, onRetry, onEdi
               <>
                 <p role="status" className="sr-only">{latest ? t.answerReady : ""}</p>
                 {/* An older answer is never animated, so a new question completes it at once. */}
+                {turn.answer.beta && (
+                  <p data-beta-label className="mb-3 text-base leading-snug text-slate">
+                    <strong className="mr-1 inline-block rounded-full bg-navy px-3 py-0.5 text-sm font-semibold text-white">{t.beta.label}</strong> {t.beta.check}
+                  </p>
+                )}
                 <AnswerView t={t} answer={turn.answer} language={turn.language} animate={latest && animate} onAddDetails={onAddDetails} gmail={gmail} turnId={turn.id} />
               </>
             )}

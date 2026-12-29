@@ -32,7 +32,7 @@ In a private window, on the production address:
 1. `/demo` and `/privacy` open directly, also on a phone. The video plays without a Google sign-in, and all three cases open.
 2. In the browser's network list, `/demo` makes no request to `/api/` or to Sarvam.
 3. In `/app`, "IndiGo cancelled my flight 3 hours before departure" gets "This answer is waiting for a legal check", and nothing about what is owed.
-4. Speaking gives an error message, and Gmail does not appear.
+4. Speaking gives an error message, and Gmail is shown as currently unavailable, with no way to connect.
 
 ### Known limits
 

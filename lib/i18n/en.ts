@@ -86,6 +86,11 @@ export const en = {
   },
 
   gmail: {
+    off: {
+      name: "Gmail integration",
+      status: "Currently unavailable",
+      text: ["Gmail connection is temporarily disabled while we complete account security and privacy safeguards.", "You can still share relevant booking details, cancellation messages, or other evidence directly in your conversation with Haq."],
+    },
     title: "Save it in your Gmail",
     airline: "Which airline cancelled your flight?",
     choose: "Choose the airline",

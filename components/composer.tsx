@@ -2,6 +2,7 @@ import type { RefObject } from "react";
 import { LANGUAGES, type ErrorKey, type Text } from "@/lib/i18n";
 import type { Preferences } from "@/lib/preferences";
 import type { RecorderState } from "@/lib/use-recorder";
+import { GmailNotice } from "./gmail-notice";
 import { Icon } from "./icons";
 import { MicButton, RecordingPanel } from "./mic-button";
 
@@ -19,11 +20,12 @@ type Props = {
   onAnswerLanguage: (language: Preferences["answer"]) => void;
   error: ErrorKey | null;
   onDismiss: () => void;
+  gmailOff: boolean; // this site has no Gmail, so the person is told
   onResend: (() => void) | null; // sends a recording that did not get through, when there is one
 };
 
 export function Composer(props: Props) {
-  const { t, input, draft, onDraft, onSend, busy, first, recorder, onSpeak, answerLanguage, onAnswerLanguage, error, onDismiss, onResend } = props;
+  const { t, input, draft, onDraft, onSend, busy, first, recorder, onSpeak, answerLanguage, onAnswerLanguage, error, onDismiss, gmailOff, onResend } = props;
   const starting = recorder.state === "starting";
   const canSend = draft.trim() !== "" && !busy && !starting;
 
@@ -46,6 +48,8 @@ export function Composer(props: Props) {
             </button>
           </div>
         )}
+
+        {gmailOff && <GmailNotice t={t} />}
 
         <form
           className="rounded-3xl border border-line bg-white p-2.5 shadow-raised transition-colors focus-within:border-slate"

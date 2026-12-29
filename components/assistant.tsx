@@ -58,6 +58,7 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
   const [liveTurn, setLiveTurn] = useState<string | null>(null); // asked while on screen, so its answer is animated
   const [returned, setReturned] = useState<Gmail["returned"]>(back.pending && { turnId: back.pending.turnId, airline: back.pending.airline, result: back.result });
   const [gmail, setGmail] = useState({ available: false, connected: false });
+  const [gmailOff, setGmailOff] = useState(false); // only once the server has said so
   const [error, setError] = useState<ErrorKey | null>(null); // microphone and speech problems
   // A recording that was not written down. It stays until it is sent, replaced or put away.
   const [unsent, setUnsent] = useState<{ conversationId: string; audio: Blob; failure: ErrorKey } | null>(null);
@@ -93,7 +94,10 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
     if (new URLSearchParams(location.search).has("gmail")) history.replaceState(null, "", "/app");
     fetch("/api/gmail/status")
       .then((res) => res.json())
-      .then(setGmail)
+      .then((status: { available: boolean; connected: boolean }) => {
+        setGmail(status);
+        setGmailOff(!status.available);
+      })
       .catch(() => {}); // Gmail stays hidden. Copying the letter still works.
   }, []);
 
@@ -348,6 +352,7 @@ function Conversation({ ui, answerPreference, guided }: { ui: Language; answerPr
             setError(null);
             if (waiting) setUnsent(null);
           }}
+          gmailOff={gmailOff}
           onResend={waiting && !error ? () => void transcribe(waiting.audio) : null}
         />
       </div>

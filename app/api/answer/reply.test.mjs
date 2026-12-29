@@ -267,9 +267,12 @@ describe("what the airline did", () => {
     assert.match(text(b), /noted that the airline offered a refund/);
   });
 
-  test("a settled problem gets a short reply, and can be opened again", async () => {
+  test("a refund is noted, and the problem is settled only once they say that nothing is left", async () => {
     const it = await start();
-    const a = await it.say("Got my money back, thank you", says("resolved", "Got my money back"));
+    const paid = await it.say("Got my money back, thank you", says("resolved", "Got my money back"));
+    assert.match(text(paid), /^I’ve noted that money has reached you.*still outstanding/);
+    assert.equal(it.held().resolved, false);
+    const a = await it.say("no");
     assert.match(text(a), /^Good, I’ve noted that this is settled/);
     assert.doesNotMatch(all(a), /₹|@|letter/i);
     assert.equal(it.held().resolved, true);

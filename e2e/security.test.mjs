@@ -73,7 +73,7 @@ test("the microphone works, a failed recording is not sent again by itself, and 
     await page.click(button("English"));
     await page.until("document.querySelector('textarea')");
     // Answered inside the page: the fake server fails only one recording, which another test needs.
-    const replies = [[502, { error: "failed" }], [200, { transcript: "My flight was cancelled", languageCode: "en-IN" }], [429, { error: "used_up" }]];
+    const replies = [[502, { error: "failed" }], [200, { transcript: "The airline cancelled my flight", languageCode: "en-IN" }], [429, { error: "used_up" }]];
     await page.js(`(() => { const real = window.fetch, replies = ${JSON.stringify(replies)}; window.sent = 0; window.fetch = async (url, init) => { if (!/transcribe/.test(url)) return real(url, init); const [status, body] = replies[window.sent++]; return Response.json(body, { status }); }; })()`);
     const record = async () => {
       await page.click(button("Speak") + " ?? " + button("Tap and speak"));
@@ -102,7 +102,7 @@ test("Connect Gmail still reaches Google's sign-in, and coming back works", asyn
     await page.go("/app");
     await page.click(button("English"));
     await page.until("document.querySelector('textarea')");
-    await ask(page, "My IndiGo flight on 20 December 2026 was cancelled 3 hours before departure. It was a 2 hour flight");
+    await ask(page, "IndiGo cancelled my flight on 20 December 2026 3 hours before departure. It was a 2 hour flight");
     await page.until("document.querySelector('form[action=\"/api/gmail/connect\"]')", "the Gmail form");
     await page.click("document.querySelector('form[action=\"/api/gmail/connect\"] button')");
     await page.until("document.title === 'stand-in'", "Google's address to open");

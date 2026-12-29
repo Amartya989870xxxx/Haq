@@ -6,7 +6,7 @@ let failures = 0; // "busy line" fails until it is tried again by hand
 globalThis.fetch = async (input, init) => {
   const url = String(input?.url ?? input);
   if (/^https?:\/\/(localhost|127\.0\.0\.1)/.test(url)) return realFetch(input, init);
-  if (url.includes("speech-to-text")) return speech++ === 0 ? new Response("down", { status: 503 }) : Response.json({ transcript: "My flight was cancelled", language_code: "en-IN" });
+  if (url.includes("speech-to-text")) return speech++ === 0 ? new Response("down", { status: 503 }) : Response.json({ transcript: "The airline cancelled my flight", language_code: "en-IN" });
   if (url.includes("sarvam")) {
     const [system, user] = JSON.parse(init.body).messages;
     const message = user.content.split("New message:").at(-1);

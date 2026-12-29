@@ -56,7 +56,7 @@ for (const [width, height] of [[1440, 900], [320, 640], [375, 740], [390, 844]])
       await page.go("/app");
       await sleep(200);
       assert.equal(await page.js(`!!${button("Show me around")}`), false);
-      await ask(page, "My flight was cancelled 3 hours before departure");
+      await ask(page, "The airline cancelled my flight 3 hours before departure");
       await ask(page, "It was a 2 hour flight");
       const place = await page.js("document.querySelector('main').scrollTop");
       if (phone) await page.click(button("Open your conversations"));

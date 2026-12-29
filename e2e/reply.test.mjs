@@ -96,7 +96,7 @@ test("a recording that did not get through can be sent again without speaking ag
     await page.shot("recording-390");
     await page.click(button("Try again", alert));
     await page.until("document.querySelector('main article')", "the answer");
-    assert.deepEqual(await questions(page), ["My flight was cancelled"]);
+    assert.deepEqual(await questions(page), ["The airline cancelled my flight"]);
     assert.equal(await page.js(`!!${alert}`), false);
   } finally {
     await page.close();

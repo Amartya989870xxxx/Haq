@@ -93,6 +93,22 @@ export async function open({ width, height = 740, reducedMotion = false }) {
       await send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: code });
       await sleep(80);
     },
+    // Real scrolling input in the middle of the window, as from a mouse wheel or trackpad, or a finger. Positive is down.
+    async wheel(by) {
+      await send("Input.dispatchMouseEvent", { type: "mouseWheel", x: width / 2, y: height / 2, deltaX: 0, deltaY: by });
+      await sleep(180);
+    },
+    async swipe(by) {
+      const [x, from] = [width / 2, height / 2 + by / 2];
+      await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: from }] });
+      for (let i = 1; i <= 8; i++) { // slow enough not to become a fling
+        await send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: from - (by * i) / 8 }] });
+        await sleep(16);
+      }
+      await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await sleep(250);
+    },
+    touch: () => send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 }),
     write: (text) => send("Input.insertText", { text }), // into the focused field, replacing a selection
     capture: async () => (await send("Page.captureScreenshot")).data,
     // Average change per colour channel between two captures, from 0 to 255.

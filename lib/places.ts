@@ -25,3 +25,85 @@ const ABROAD_CODES = /\b(LHR|LGW|CDG|ORY|FRA|MUC|AMS|FCO|ZRH|IST|DXB|DWC|AUH|SHJ
 const ABROAD = new RegExp(`^(?:${ABROAD_NAMES.normalize("NFC")})(?:,? (?:airport|heathrow|gatwick|city|t\\d|terminal \\d))*$`, "u");
 
 export const isAbroad = (place: string) => !isInIndia(place) && (ABROAD.test(normalize(place).trim()) || ABROAD_CODES.test(place));
+
+// ---------- Whether two names are the same place ----------
+
+// One line for each place, in the spellings and scripts people use. Only for telling two flights
+// apart: a place that is not here is compared by its name, and never across two scripts.
+const SAME_PLACE = `new delhi|delhi|नई दिल्ली|दिल्ली|দিল্লি|দিল্লী|DEL
+navi mumbai|mumbai|bombay|मुंबई|मुम्बई|बॉम्बे|মুম্বাই|মুম্বই|BOM|NMI
+kolkata|calcutta|कोलकाता|कलकत्ता|কলকাতা|কোলকাতা|CCU
+chennai|madras|चेन्नई|চেন্নাই|MAA
+bengaluru|bangalore|blore|बेंगलुरु|बेंगलूरु|बैंगलोर|बंगलौर|বেঙ্গালুরু|ব্যাঙ্গালোর|বাঙ্গালোর|BLR
+hyderabad|हैदराबाद|হায়দ্রাবাদ|হায়দরাবাদ|HYD
+ahmedabad|amdavad|अहमदाबाद|আহমেদাবাদ|AMD
+pune|poona|पुणे|পুনে|PNQ
+goa|dabolim|mopa|गोवा|গোয়া|GOI|GOX
+jaipur|जयपुर|জয়পুর|JAI
+lucknow|लखनऊ|লখনউ|LKO
+patna|पटना|পাটনা|PAT
+bhopal|भोपाल|ভোপাল|BHO
+indore|इंदौर|इन्दौर|ইন্দোর|IDR
+nagpur|नागपुर|নাগপুর|NAG
+varanasi|banaras|वाराणसी|बनारस|বারাণসী|VNS
+chandigarh|चंडीगढ़|চণ্ডীগড়|IXC
+amritsar|अमृतसर|অমৃতসর|ATQ
+srinagar|श्रीनगर|শ্রীনগর|SXR
+jammu|जम्मू|জম্মু|IXJ
+leh|लेह|লেহ|IXL
+guwahati|gauhati|गुवाहाटी|গুয়াহাটি|গৌহাটি|GAU
+bhubaneswar|bhubaneshwar|भुवनेश्वर|ভুবনেশ্বর|BBI
+ranchi|रांची|राँची|রাঁচি|IXR
+raipur|रायपुर|রায়পুর|RPR
+dehradun|देहरादून|দেরাদুন|DED
+kochi|cochin|कोच्चि|कोचीन|কোচি|COK
+thiruvananthapuram|trivandrum|तिरुवनंतपुरम|তিরুবনন্তপুরম|TRV
+visakhapatnam|vizag|विशाखापत्तनम|বিশাখাপত্তনম|VTZ
+surat|सूरत|সুরাট|STV
+rajkot|राजकोट|রাজকোট|RAJ
+vadodara|baroda|वडोदरा|ভদোদরা|BDQ
+udaipur|उदयपुर|উদয়পুর|UDR
+jodhpur|जोधपुर|যোধপুর|JDH
+agra|आगरा|আগ্রা|AGR
+kanpur|कानपुर|কানপুর|KNU
+prayagraj|allahabad|प्रयागराज|इलाहाबाद|প্রয়াগরাজ|এলাহাবাদ|IXD
+ayodhya|अयोध्या|অযোধ্যা|AYJ
+gorakhpur|गोरखपुर|গোরক্ষপুর|GOP
+darbhanga|दरभंगा|দারভাঙ্গা|DBR
+gaya|गया|গয়া|GAY
+bagdogra|siliguri|बागडोगरा|বাগডোগরা|শিলিগুড়ি|IXB
+agartala|अगरतला|আগরতলা|IXA
+imphal|इंफाल|ইম্ফল|IMF
+madurai|मदुरै|মাদুরাই|IXM
+coimbatore|कोयंबटूर|কোয়েম্বাটুর|CJB
+mangaluru|mangalore|मंगलुरु|ম্যাঙ্গালোর|IXE
+port blair|sri vijaya puram|पोर्ट ब्लेयर|পোর্ট ব্লেয়ার|IXZ
+shillong|शिलांग|শিলং|SHL
+durgapur|andal|दुर्गापुर|দুর্গাপুর|অন্ডাল|RDP
+dubai|दुबई|দুবাই|DXB|DWC
+abu dhabi|अबू धाबी|আবু ধাবি|AUH
+doha|दोहा|দোহা|DOH
+london|heathrow|gatwick|लंदन|লন্ডন|LHR|LGW
+paris|पेरिस|প্যারিস|CDG|ORY
+singapore|सिंगापुर|সিঙ্গাপুর|SIN
+bangkok|बैंकॉक|ব্যাংকক|BKK|DMK
+kathmandu|काठमांडू|কাঠমান্ডু|KTM
+dhaka|ढाका|ঢাকা|DAC
+colombo|कोलंबो|কলম্বো|CMB`.normalize("NFC").split("\n").map((line, id) => {
+  const names = line.split("|");
+  const codes = names.filter((name) => /^[A-Z]{3}$/.test(name));
+  // "गया" is also "went", and "leh" is short, so in running text a place needs its own boundaries.
+  return { id: `#${id}`, name: new RegExp(`(?<![\\p{L}\\p{M}])(?:${names.filter((name) => !codes.includes(name)).join("|")})(?![a-z])`, "u"), code: new RegExp(`\\b(?:${codes.join("|")})\\b`) };
+});
+const scriptOf = (text: string) => (/[a-z]/.test(text) ? "a" : /[\u0900-\u097f]/.test(text) ? "h" : "b");
+
+// true, false, or null when Haq cannot tell, such as an unlisted town in two scripts.
+export function samePlace(one: string, other: string): boolean | null {
+  const [a, b] = [one, other].map((place) => ({ text: normalize(place), id: SAME_PLACE.find(({ name, code }) => name.test(normalize(place)) || code.test(place))?.id }));
+  if (a.id && b.id) return a.id === b.id;
+  if (a.text === b.text || a.text.startsWith(b.text) || b.text.startsWith(a.text)) return true;
+  return scriptOf(a.text) === scriptOf(b.text) ? false : null;
+}
+
+// Every listed place that a text names.
+export const placesIn = (text: string) => SAME_PLACE.filter(({ name, code }) => name.test(normalize(text).replace(/(?:हो|कर|दिया|किया|भेजा|मिल|चला|आ|रह) गया/gu, " ")) || code.test(text)).map(({ id }) => id);

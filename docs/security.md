@@ -27,7 +27,7 @@ What protects the answer and voice routes, and what does not yet. Code: `lib/gua
 
 ## Spending
 
-One answer makes 1 to 3 Sarvam calls, and at most 6 if a try has to be repeated. A recording makes 1.
+One answer makes 1 to 3 Sarvam calls, and at most 6 if a try has to be repeated. A message about several problems is read part by part: up to 6 calls for three parts, and 12 if each has to be repeated. More than three parts make none, and Haq asks for one message each. A recording makes 1.
 
 | Sarvam says | Haq |
 |---|---|
@@ -57,9 +57,12 @@ Two choices are deliberate. `form-action` allows `accounts.google.com`, because 
 
 ## Known gaps
 
+What blocks a public link is in `deployment.md`.
+
 - Visitors behind one address share its limits. Many Indian mobile networks put many people behind one address, so real people may be refused. Watch the 429 rate and raise the limits if needed.
 - Someone with many addresses can use up the daily total for everyone. Bot protection at the host is the next step if that happens.
 - The Gmail routes have no usage limits.
+- Some deliberately odd text is slow to read. A message of 1,000 characters made only of repeated digits and commas takes about 47 ms in `readDoer` (`lib/facts.ts`), where it took about 1 ms before doubt was checked. A history of 60 such messages took 3.8 seconds on a developer's computer, which would keep one server busy. Ordinary messages are not noticeably affected. In production this code is not reached while the legal gate is closed. **Fix it before the gate opens**, without weakening the check for doubt.
 - Redis was tested with a real Redis on a developer's computer and a stand-in for Upstash's HTTPS API, not with an Upstash database.
 - Conversations are kept unencrypted in the person's own browser. Anyone using that browser can read them.
 - The person's message is sent to Sarvam. There is no privacy notice page yet.

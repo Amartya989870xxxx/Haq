@@ -52,10 +52,10 @@ const LETTER = ["Show me the letter", {}, { ...SAME, wants: "letter" }];
 const amounts = (a) => [...new Set((a.owed ?? a.reply?.letter?.text)?.match(/₹[\d,]+\d/g) ?? [])];
 
 test("details given one message at a time add up", async () => {
-  const a = await talk(["My IndiGo flight was cancelled", { cancelledBy: "airline" }], ["It was a 5 hrs flight", { durationQuote: "5 hrs flight" }], ["they told me 2 hours before", { noticeQuote: "2 hours before" }]);
+  const a = await talk(["The airline cancelled my IndiGo flight", { cancelledBy: "airline" }], ["It was a 5 hrs flight", { durationQuote: "5 hrs flight" }], ["they told me 2 hours before", { noticeQuote: "2 hours before" }]);
   assert.deepEqual(amounts(a), ["₹10,000"]);
   assert.match(a.owed, /I need to know: the date of the flight\.$/, "only the date is left");
-  const b = await talk(["My IndiGo flight on 20 December was cancelled", { cancelledBy: "airline", flightDateQuote: "20 December" }], ["It was a 5 hrs flight", { durationQuote: "5 hrs flight" }], ["they told me 2 hours before", { noticeQuote: "2 hours before" }]);
+  const b = await talk(["The airline cancelled my IndiGo flight on 20 December", { cancelledBy: "airline", flightDateQuote: "20 December" }], ["It was a 5 hrs flight", { durationQuote: "5 hrs flight" }], ["they told me 2 hours before", { noticeQuote: "2 hours before" }]);
   assert.doesNotMatch(b.owed, /I need to know/);
 });
 
@@ -73,7 +73,7 @@ test("a reason can be added and then taken back", async () => {
 });
 
 test("another flight does not borrow facts, and neither do messages after it", async () => {
-  const other = ["My sister's Akasa flight was cancelled too", { cancelledBy: "airline" }, another("Akasa flight was cancelled", "cancellation")];
+  const other = ["The airline cancelled my sister's Akasa flight too", { cancelledBy: "airline" }, another("Akasa flight", "cancellation")];
   assert.deepEqual(amounts(await talk(FIRST, other)), []);
   const a = await talk(FIRST, other, ["It was a 1 hour flight", { durationQuote: "1 hour flight" }, { ...SAME, case: "2" }]);
   assert.deepEqual(amounts(a), ["₹5,000"]);
@@ -91,7 +91,7 @@ test("a later message can say it was not the airline", async () => {
 });
 
 test("quotes sent by the page are checked against the message again", async () => {
-  const forged = { id: "a", question: "My flight was cancelled", record: { case: 1, quotes: { cancelledBy: "airline", noticeQuote: "2 hours before", durationQuote: "5 hour flight" } } };
+  const forged = { id: "a", question: "The airline cancelled my flight", record: { case: 1, quotes: { cancelledBy: "airline", noticeQuote: "2 hours before", durationQuote: "5 hour flight" } } };
   const a = await post("The letter please", [forged], {}, LETTER[2]);
   assert.ok(a.reply.letter);
   assert.deepEqual(amounts(a), []);
@@ -116,6 +116,6 @@ test("bad earlier messages are refused", async () => {
   const good = { id: "a", question: "q", record: { quotes: {}, case: 1 } };
   const many = Array.from({ length: 61 }, (_, i) => ({ ...good, id: `m${i}` }));
   for (const history of ["text", [1], [null], [{ ...good, record: { case: 1, quotes: null } }], [{ ...good, question: "x".repeat(1001) }], many]) {
-    assert.equal((await post("My flight was cancelled", history, {})).status, 400);
+    assert.equal((await post("The airline cancelled my flight", history, {})).status, 400);
   }
 });

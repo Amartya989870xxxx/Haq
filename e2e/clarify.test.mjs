@@ -17,7 +17,13 @@ test("Haq asks which fact is right, and a thank you gets a short reply", async (
   try {
     await page.go("/app");
     await page.click(button("English"));
-    await ask(page, "My IndiGo flight was cancelled 3 hours before departure. It was a 2 hour flight");
+    // Nothing in this says who cancelled it: the rule as a condition, one question, and no amount yet.
+    await say("My IndiGo flight was cancelled 3 hours before departure. It was a 2 hour flight", "You haven’t said who cancelled the flight");
+    assert.match(await all(), /Did the airline cancel the flight itself\? Reply yes or no\./);
+    assert.doesNotMatch(await all(), /₹/);
+    await sleep(700);
+    await page.shot("who-cancelled-390");
+    await ask(page, "yes");
     assert.match(await all(), /₹7,500/);
     await say("They cancelled it 5 days before departure", "Reply yes or no");
     await sleep(700);

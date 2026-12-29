@@ -80,10 +80,21 @@ describe("what was cancelled", () => {
 
   test("a flight cancelled along with other things still counts", async () => {
     for (const [question, cancelledThing] of [
-      ["They cancelled my IndiGo flight to Goa", "my IndiGo flight to Goa"], ["The flight was cancelled and they gave no meal", "The flight"], ["Our 7 pm flight was cancelled", "Our 7 pm flight"],
-      ["6E 203 cancelled, IndiGo", "6E 203"], ["मेरी फ्लाइट रद्द हो गई", "मेरी फ्लाइट"], ["दिल्ली की फ्लाइट कैंसिल हो गई", "दिल्ली की फ्लाइट"], ["আমার ফ্লাইট বাতিল হয়েছে", "আমার ফ্লাইট"],
-      ["Meri flight radd ho gayi", "Meri flight"], ["Meri flight cancel ho gayi", "Meri flight"], ["Flight delayed for 5 hours and then cancelled", "Flight"],
+      ["They cancelled my IndiGo flight to Goa", "my IndiGo flight to Goa"], ["They cancelled the flight and gave no meal", "the flight"], ["IndiGo cancelled our 7 pm flight", "our 7 pm flight"],
+      ["IndiGo cancelled 6E 203", "6E 203"], ["एयरलाइन ने मेरी फ्लाइट रद्द कर दी", "मेरी फ्लाइट"], ["IndiGo ने दिल्ली की फ्लाइट कैंसिल कर दी", "दिल्ली की फ्लाइट"], ["এয়ারলাইন আমার ফ্লাইট বাতিল করেছে", "আমার ফ্লাইট"],
+      ["Airline ne meri flight radd kar di", "meri flight"], ["IndiGo ne meri flight cancel kar di", "meri flight"], ["Flight delayed for 5 hours and then they cancelled it", "Flight"],
     ]) assert.equal((await first(question, { ...CANCELLED, cancelledThing })).covered, true, question);
+    // The same without a word for who did it: the rule is explained as a condition, and Haq asks. "Yes" gives the answer.
+    for (const [question, cancelledThing, yes] of [
+      ["The flight was cancelled and they gave no meal", "The flight", "yes"], ["Our 7 pm flight was cancelled", "Our 7 pm flight", "yes"], ["6E 203 cancelled, IndiGo", "6E 203", "yes"],
+      ["मेरी फ्लाइट रद्द हो गई", "मेरी फ्लाइट", "हाँ"], ["दिल्ली की फ्लाइट कैंसिल हो गई", "दिल्ली की फ्लाइट", "हाँ"], ["আমার ফ্লাইট বাতিল হয়েছে", "আমার ফ্লাইট", "হ্যাঁ"],
+      ["Meri flight radd ho gayi", "Meri flight", "haan"], ["Meri flight cancel ho gayi", "Meri flight", "haan"], ["Flight delayed for 5 hours and then cancelled", "Flight", "yes"],
+    ]) {
+      const it = chat();
+      const asked = await it.say(question, { ...CANCELLED, cancelledThing });
+      assert.deepEqual([asked.covered, asked.record.asks, /₹/.test(JSON.stringify(asked)), asked.reply?.letter], [false, "cancelled", false, undefined], question);
+      assert.equal((await it.say(yes)).covered, true, question);
+    }
   });
 
   test("a flight that may be cancelled is not a cancelled flight", async () => {
@@ -118,13 +129,14 @@ describe("what was cancelled", () => {
       const a = await first("My flight was cancelled", { ...quotes, cancelledBy: "airline" });
       assert.deepEqual([a.covered, a.record.asks], [false, "cancelled"], JSON.stringify(quotes));
     }
-    assert.equal((await first("The airline called off my flight", { ...CANCELLED, cancelQuote: "called off my flight" })).record.asks, "cancelled");
+    assert.equal((await first("My flight was called off", { ...CANCELLED, cancelQuote: "called off" })).record.asks, "cancelled");
+    assert.equal((await first("The airline called off my flight", { ...CANCELLED, cancelQuote: "called off my flight" })).covered, true, "who did it and what they did are both said");
   });
 
   test("yes and no settle it without Sarvam", async () => {
     for (const [reply, covered] of [["yes", true], ["हाँ", true], ["হ্যাঁ", true], ["haan", true], ["no", false], ["नहीं", false], ["না", false]]) {
       const it = chat();
-      await it.say("The airline called off my flight 3 hours before departure", { ...CANCELLED, noticeQuote: "3 hours before departure" });
+      await it.say("My flight was called off 3 hours before departure", { ...CANCELLED, noticeQuote: "3 hours before departure" });
       calls = 0;
       const a = await it.say(reply);
       assert.deepEqual([a.covered, calls], [covered, 0], reply);
@@ -135,31 +147,33 @@ describe("what was cancelled", () => {
   test("a feared cancellation that then happens is answered", async () => {
     const it = chat();
     await it.say("Will my IndiGo flight be cancelled?", { event: "flight_may_be_cancelled" });
-    assert.equal((await it.say("Now the flight has been cancelled", CANCELLED)).covered, true);
+    assert.equal((await it.say("Now the flight has been cancelled", CANCELLED)).record.asks, "cancelled", "nothing says who cancelled it");
+    assert.equal((await it.say("yes")).covered, true);
   });
 
   test("taking the cancellation back takes the claim back", async () => {
     const it = chat();
-    await it.say("My flight was cancelled 3 hours before departure", { ...CANCELLED, noticeQuote: "3 hours before departure" });
+    await it.say("The airline cancelled my flight 3 hours before departure", { ...CANCELLED, noticeQuote: "3 hours before departure" });
     assertNoClaim(await it.say("Sorry, it was only delayed", { event: "flight_delayed" }));
     assertNoClaim(await it.say("Give me the letter", {}, wants("letter")));
   });
 
   test("records from before the label existed are still read", () => {
-    assert.equal(readEvent("My flight was cancelled", { cancelledBy: "airline" }), "cancelled");
+    assert.equal(readEvent("The airline cancelled my flight", { cancelledBy: "airline" }), "cancelled");
+    assert.equal(readEvent("My flight was cancelled", { cancelledBy: "airline" }), "unclear", "an old record follows the same rule: nothing says who");
     assert.equal(readEvent("Will my flight be cancelled?", { cancelledBy: "airline" }), "maybe");
     assert.equal(readEvent("My landlord kept my deposit", {}), null);
   });
 });
 
 const LATE = { ...CANCELLED, noticeQuote: "3 hours before", durationQuote: "2 hour flight" };
-const flight = (words) => `${words} flight was cancelled 3 hours before. It was a 2 hour flight.`;
+const flight = (words) => `The airline cancelled ${words.replace(/^My/, "my")} flight 3 hours before. It was a 2 hour flight.`;
 
 describe("which flights", () => {
   test("Paris to London gets no Indian amount, whatever the airline", async () => {
     for (const [question, quotes] of [
       [flight("My Air France Paris to London"), { airlineQuote: "Air France", fromQuote: "Paris", toQuote: "London" }], [flight("My IndiGo Paris to London"), { fromQuote: "Paris", toQuote: "London" }],
-      [flight("My Paris to London"), { fromQuote: "Paris", toQuote: "London" }], ["पेरिस से लंदन की flight 3 hours before cancel हो गई, 2 hour flight", { fromQuote: "पेरिस", toQuote: "लंदन" }],
+      [flight("My Paris to London"), { fromQuote: "Paris", toQuote: "London" }], ["एयरलाइन ने पेरिस से लंदन की flight 3 hours before cancel कर दी, 2 hour flight", { fromQuote: "पेरिस", toQuote: "लंदन" }],
     ]) {
       const it = chat();
       const a = await it.say(question, { ...LATE, ...quotes });
@@ -509,13 +523,13 @@ describe("where the airline is from", () => {
     });
 
     test("a missing length is asked for as well, and a flight number is not an airline", async () => {
-      const a = await first("My flight 6E 203 was cancelled 3 hours before", { ...CANCELLED, noticeQuote: "3 hours before" });
+      const a = await first("The airline cancelled my flight 6E 203 3 hours before", { ...CANCELLED, noticeQuote: "3 hours before" });
       assert.match(a.owed, /I need to know: [^;]*(?:long|length|duration|time)[^;]*; which airline operated the flight; the date of the flight\.$/);
       NO_AMOUNT(a);
     });
 
     test("it is not asked where no compensation is due", async () => {
-      const a = await first("My Delhi to Goa flight 20 December 2026 was cancelled 20 days before", { ...CANCELLED, ...ROUTE, noticeQuote: "20 days before" });
+      const a = await first("The airline cancelled my Delhi to Goa flight 20 December 2026 20 days before", { ...CANCELLED, ...ROUTE, noticeQuote: "20 days before" });
       assert.doesNotMatch(a.owed, /which airline/);
       assert.equal(a.record.asks, undefined);
     });
@@ -542,7 +556,7 @@ describe("where the airline is from", () => {
 
   test("where no compensation is due, it does not matter and is not asked", async () => {
     for (const more of [{ noticeQuote: "20 days before" }, { causeQuote: "because of fog" }]) {
-      const a = await first(`My Zoom Air Delhi to Goa flight 20 December 2026 was cancelled 20 days before because of fog`, { ...CANCELLED, ...ROUTE, airlineQuote: "Zoom Air", ...more });
+      const a = await first(`The airline cancelled my Zoom Air Delhi to Goa flight 20 December 2026 20 days before because of fog`, { ...CANCELLED, ...ROUTE, airlineQuote: "Zoom Air", ...more });
       assert.equal(a.covered, true);
       assert.doesNotMatch(a.owed, /Zoom Air/);
       assert.equal(a.record.asks, undefined);
@@ -596,7 +610,7 @@ describe("another flight, refund and compensation", () => {
 });
 
 describe("the date of the flight", () => {
-  const on = (date, more = {}) => first(`My IndiGo Delhi to Goa flight on ${date} was cancelled 3 hours before. It was a 2 hour flight.`, { ...LATE, fromQuote: "Delhi", toQuote: "Goa", flightDateQuote: date, ...more });
+  const on = (date, more = {}) => first(`The airline cancelled my IndiGo Delhi to Goa flight on ${date} 3 hours before. It was a 2 hour flight.`, { ...LATE, fromQuote: "Delhi", toQuote: "Goa", flightDateQuote: date, ...more });
 
   test("the date they gave is in the letter, in their words", async () => {
     for (const date of ["20 December 2026", "20/12/2026", "20 December", "২০ ডিসেম্বর"]) {
@@ -638,19 +652,19 @@ describe("the date of the flight", () => {
   });
 
   test("the day they were told is not taken for the day of the flight", async () => {
-    const a = await first("On 18 December 2026 IndiGo told me my flight was cancelled", { ...CANCELLED, toldDateQuote: "18 December 2026" });
+    const a = await first("On 18 December 2026 IndiGo told me they had cancelled my flight", { ...CANCELLED, toldDateQuote: "18 December 2026" });
     assert.match(a.complaint, /on \[date\]/);
   });
 
   test("two different dates are settled by the person", async () => {
     const it = chat();
-    await it.say("My IndiGo flight on 20 December 2026 was cancelled", { ...CANCELLED, flightDateQuote: "20 December 2026" });
+    await it.say("The airline cancelled my IndiGo flight on 20 December 2026", { ...CANCELLED, flightDateQuote: "20 December 2026" });
     assert.match((await it.say("The flight was on 21 December 2026", { flightDateQuote: "21 December 2026" })).message, /Is “21 December 2026” correct/);
     await it.say("yes");
     assert.match((await it.say("Letter", {}, wants("letter"))).reply.letter.text, /21 December 2026/);
     // The same day with its year added is not a contradiction.
     const same = chat();
-    await same.say("My IndiGo flight on 20 December was cancelled", { ...CANCELLED, flightDateQuote: "20 December" });
+    await same.say("The airline cancelled my IndiGo flight on 20 December", { ...CANCELLED, flightDateQuote: "20 December" });
     assert.match((await same.say("The flight was on 20 December 2026", { flightDateQuote: "20 December 2026" })).reply.letter.text, /20 December 2026/);
   });
 
@@ -661,7 +675,7 @@ describe("the date of the flight", () => {
     assertNoClaim(await on("15 February 2023"), "told at most a day before, so perhaps under the older one");
     assert.match((await on("17 February 2023")).owed, /₹7,500/);
     assert.match((await on("15 February 2023", { toldDateQuote: "15 February 2023" })).owed, /₹7,500/, "told that same day");
-    const both = await first("Told on 14 February 2023 that my IndiGo flight on 16 February 2023 was cancelled", { ...CANCELLED, toldDateQuote: "14 February 2023", flightDateQuote: "16 February 2023" });
+    const both = await first("Told on 14 February 2023 that the airline cancelled my IndiGo flight on 16 February 2023", { ...CANCELLED, toldDateQuote: "14 February 2023", flightDateQuote: "16 February 2023" });
     assertNoClaim(both);
     assert.match(text(both), /does not say which of the two dates decides/);
   });
@@ -673,7 +687,7 @@ describe("the date of the flight", () => {
       assert.doesNotMatch(text(a), /₹/);
     }
     const it = chat();
-    const vague = await it.say("IndiGo flight cancelled in 2023", { ...CANCELLED, flightDateQuote: "2023" });
+    const vague = await it.say("IndiGo cancelled my flight in 2023", { ...CANCELLED, flightDateQuote: "2023" });
     assert.deepEqual([vague.covered, vague.record.asks], [false, "date"]);
     assert.equal((await it.say("5 June 2024", {})).covered, false, "2024 is not in 2023, so Haq asks which is right");
     await it.say("no");
@@ -683,7 +697,7 @@ describe("the date of the flight", () => {
   test("'yesterday' is read from the day it was written, not the day it is read again", async () => {
     Date.now = () => Date.parse("2023-02-15T06:00:00Z");
     const it = chat();
-    assertNoClaim(await it.say("IndiGo flight yesterday was cancelled 3 hours before", { ...CANCELLED, flightDateQuote: "yesterday", noticeQuote: "3 hours before" }));
+    assertNoClaim(await it.say("The airline cancelled my IndiGo flight yesterday 3 hours before", { ...CANCELLED, flightDateQuote: "yesterday", noticeQuote: "3 hours before" }));
     Date.now = () => Date.parse("2026-12-28T06:00:00Z");
     assertNoClaim(await it.say("What compensation now?", {}, wants("next_step")), "asked years later");
   });

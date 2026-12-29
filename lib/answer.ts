@@ -25,10 +25,13 @@ export const EN = {
   changed: (from: string, to: string) => `I changed “${from}” to “${to}”, as you said.`,
   scope: (from: string) => `This is the rule for flights within, to or from India since ${from}.`,
   askDate: "What date was the flight? I’ll put it in the letter.",
+  ifAirline: "You haven’t said who cancelled the flight. If the airline did, it must offer you another flight or a refund of the ticket, whichever you accept. Compensation may also be due. That depends on how long before departure you were told, and why it was cancelled.",
   askCancelled: "Did the airline cancel the flight itself? Reply yes or no.",
+  notSettled: "I’ve kept this as not settled. The cancellation message or your booking may say who cancelled, or you can ask the airline in writing.",
   maybe: "The rule I have is for a flight the airline has already cancelled. If yours has not been cancelled, nothing is due under it yet. Check the flight’s status on the airline’s own website or app, and tell me here if it is cancelled.",
   delay: "A delay is not a cancellation, so the cancellation rule does not apply. Delays have their own rules, and I can’t explain those yet. If the airline later cancels the flight, tell me here.",
   denied: "Being refused boarding is not a cancellation, so the cancellation rule does not apply. It has its own rules, and I can’t explain those yet.",
+  notGround: "The rule I have is only for cancelled flights, not for trains or buses, so I can’t tell you what you are owed here. I’ve kept this as its own problem. If a flight was also cancelled, tell me about it separately.",
   notFlight: "The rule I have is only for a cancelled flight, not for something else that was cancelled, such as a meal or a seat. If the flight itself was also cancelled, tell me here.",
   outside: (route: string) => `The rule I have is for flights within, to or from India. As I understand it, this flight (${route}) neither started nor ended in India, so I can’t tell you what you are owed. If that is wrong, tell me where it started and ended.`,
   askIndia: "The rule I have is for flights within, to or from India. Did this flight start or end in India? Reply yes or no.",
@@ -62,6 +65,7 @@ export const EN = {
   exceptions: "No compensation is due if the cause was beyond the airline's control, or if you did not give a phone number or email when booking.",
   noContact: "No compensation is due if you did not give a phone number or email when booking. The airline must still refund your ticket or make reasonable efforts to arrange other travel, whichever you choose.",
   extraordinary: "You can ask for an alternate flight or a full ticket refund. No compensation is due if the cause you mentioned really was beyond the airline's control. Ask the airline to confirm the cause in writing.",
+  causeUnclear: (quote: string) => `You gave this reason: “${quote}”. I can’t tell whether it counts as beyond the airline's control, so I can’t say that compensation is due, or how much. Ask the airline to confirm the exact cause in writing, and tell me what it says.`,
   need: (items: string[]) => `To be exact, I need to know: ${items.join("; ")}.`,
   needNotice: "how long before departure the airline told you",
   needDuration: "how long the flight was meant to take",
@@ -92,10 +96,13 @@ export const HI: typeof EN = {
   changed: (from, to) => `आपके कहने पर मैंने “${from}” को बदलकर “${to}” कर दिया है।`,
   scope: (from) => `यह नियम ${from} से भारत के अंदर, भारत आने वाली या भारत से जाने वाली फ्लाइटों के लिए है।`,
   askDate: "फ्लाइट किस तारीख की थी? मैं इसे पत्र में लिख दूँगा।",
+  ifAirline: "आपने यह नहीं बताया कि फ्लाइट किसने रद्द की। अगर एयरलाइन ने की, तो उसे आपको दूसरी फ्लाइट या टिकट के पैसे वापस देने होंगे, इनमें से जो आपको मंज़ूर हो। मुआवज़ा भी बन सकता है। यह इस पर निर्भर है कि आपको उड़ान से कितने समय पहले बताया गया, और फ्लाइट क्यों रद्द हुई।",
   askCancelled: "क्या एयरलाइन ने फ्लाइट ही रद्द की? हाँ या नहीं लिखें।",
+  notSettled: "मैंने इसे अभी तय नहीं माना है। रद्द होने के मैसेज या आपकी बुकिंग में लिखा हो सकता है कि किसने रद्द किया, या आप एयरलाइन से लिखित में पूछ सकते हैं।",
   maybe: "मेरे पास जो नियम है, वह उस फ्लाइट के लिए है जिसे एयरलाइन रद्द कर चुकी है। आपकी फ्लाइट अभी रद्द नहीं हुई है, तो इस नियम से अभी कुछ नहीं मिलता। फ्लाइट की स्थिति एयरलाइन की अपनी वेबसाइट या ऐप पर देखें, और रद्द हो जाए तो मुझे यहीं बताएँ।",
   delay: "देरी होना फ्लाइट रद्द होना नहीं है, इसलिए रद्द होने वाला नियम लागू नहीं होता। देरी के अपने नियम हैं, जो मैं अभी नहीं बता सकता। एयरलाइन बाद में फ्लाइट रद्द कर दे तो मुझे यहीं बताएँ।",
   denied: "बोर्डिंग से मना किया जाना फ्लाइट रद्द होना नहीं है, इसलिए रद्द होने वाला नियम लागू नहीं होता। इसके अपने नियम हैं, जो मैं अभी नहीं बता सकता।",
+  notGround: "मेरे पास जो नियम है, वह सिर्फ़ रद्द हुई फ्लाइट के लिए है, ट्रेन या बस के लिए नहीं, इसलिए मैं नहीं बता सकता कि इसमें आपका क्या हक़ बनता है। मैंने इसे एक अलग समस्या के रूप में रखा है। अगर कोई फ्लाइट भी रद्द हुई है, तो उसके बारे में अलग से बताएँ।",
   notFlight: "मेरे पास जो नियम है, वह सिर्फ़ रद्द हुई फ्लाइट के लिए है, खाने या सीट जैसी किसी और रद्द हुई चीज़ के लिए नहीं। अगर फ्लाइट भी रद्द हुई थी, तो मुझे यहीं बताएँ।",
   outside: (route) => `मेरे पास जो नियम है, वह भारत के अंदर, भारत आने वाली या भारत से जाने वाली फ्लाइटों के लिए है। मेरी समझ से यह फ्लाइट (${route}) न भारत से चली, न भारत पहुँची, इसलिए मैं नहीं बता सकता कि आपको क्या मिलना चाहिए। अगर यह गलत है, तो बताएँ कि फ्लाइट कहाँ से कहाँ तक थी।`,
   askIndia: "मेरे पास जो नियम है, वह भारत के अंदर, भारत आने वाली या भारत से जाने वाली फ्लाइटों के लिए है। क्या यह फ्लाइट भारत से चलनी थी या भारत पहुँचनी थी? हाँ या नहीं लिखें।",
@@ -129,6 +136,7 @@ export const HI: typeof EN = {
   exceptions: "अगर वजह एयरलाइन के नियंत्रण से बाहर थी, या आपने बुकिंग में फोन नंबर या ईमेल नहीं दिया था, तो मुआवज़ा नहीं मिलेगा।",
   noContact: "बुकिंग में फोन नंबर या ईमेल न देने पर मुआवज़ा नहीं मिलता। फिर भी एयरलाइन को टिकट का रिफंड देना होगा या दूसरी यात्रा का इंतज़ाम करने की उचित कोशिश करनी होगी, जो आप चुनें।",
   extraordinary: "आप दूसरी फ्लाइट या टिकट का पूरा रिफंड माँग सकते हैं। अगर आपकी बताई वजह सच में एयरलाइन के नियंत्रण से बाहर थी, तो मुआवज़ा नहीं मिलेगा। एयरलाइन से वजह लिखित में माँगें।",
+  causeUnclear: (quote) => `आपने यह वजह बताई: “${quote}”। मैं नहीं बता सकता कि यह एयरलाइन के नियंत्रण से बाहर मानी जाएगी या नहीं, इसलिए यह नहीं कह सकता कि मुआवज़ा बनता है या कितना। एयरलाइन से सही वजह लिखित में माँगें, और वह जो कहे, मुझे बताएँ।`,
   need: (items) => `सही जवाब के लिए मुझे यह जानना है: ${items.join("; ")}।`,
   needNotice: "एयरलाइन ने उड़ान से कितने समय पहले बताया",
   needDuration: "फ्लाइट कितने समय की थी",
@@ -159,10 +167,13 @@ export const BN: typeof EN = {
   changed: (from, to) => `আপনার কথামতো “${from}” বদলে “${to}” করেছি।`,
   scope: (from) => `এই নিয়ম ${from} থেকে ভারতের ভিতরের, ভারতে আসা বা ভারত থেকে যাওয়া ফ্লাইটের জন্য।`,
   askDate: "ফ্লাইটটি কোন তারিখের ছিল? আমি চিঠিতে লিখে দেব।",
+  ifAirline: "ফ্লাইটটি কে বাতিল করেছে, তা আপনি বলেননি। এয়ারলাইন করে থাকলে, তাকে আপনাকে অন্য ফ্লাইট অথবা টিকিটের টাকা ফেরত দিতে হবে, যেটি আপনি মেনে নেন। ক্ষতিপূরণও পাওনা হতে পারে। তা নির্ভর করে ফ্লাইট ছাড়ার কত আগে জানানো হয়েছিল, আর কেন বাতিল হয়েছিল তার উপর।",
   askCancelled: "এয়ারলাইন কি ফ্লাইটটাই বাতিল করেছে? হ্যাঁ বা না লিখুন।",
+  notSettled: "আমি এটি এখনও ঠিক হয়েছে বলে ধরিনি। কে বাতিল করেছে, তা বাতিলের মেসেজে বা আপনার বুকিংয়ে লেখা থাকতে পারে, অথবা এয়ারলাইনকে লিখিতভাবে জিজ্ঞাসা করতে পারেন।",
   maybe: "আমার কাছে যে নিয়ম আছে, তা এয়ারলাইন আগেই বাতিল করেছে এমন ফ্লাইটের জন্য। আপনার ফ্লাইট এখনও বাতিল না হয়ে থাকলে, এই নিয়মে এখন কিছু পাওনা নেই। এয়ারলাইনের নিজের ওয়েবসাইট বা অ্যাপে ফ্লাইটের অবস্থা দেখুন, আর বাতিল হলে আমাকে এখানেই জানান।",
   delay: "দেরি হওয়া মানে ফ্লাইট বাতিল হওয়া নয়, তাই বাতিলের নিয়ম খাটে না। দেরির আলাদা নিয়ম আছে, যা আমি এখনও বলতে পারি না। এয়ারলাইন পরে ফ্লাইটটি বাতিল করলে আমাকে এখানেই জানান।",
   denied: "বোর্ডিং করতে না দেওয়া মানে ফ্লাইট বাতিল হওয়া নয়, তাই বাতিলের নিয়ম খাটে না। এর আলাদা নিয়ম আছে, যা আমি এখনও বলতে পারি না।",
+  notGround: "আমার কাছে যে নিয়ম আছে, তা শুধু বাতিল হওয়া ফ্লাইটের জন্য, ট্রেন বা বাসের জন্য নয়। তাই এখানে আপনার কী পাওনা, তা আমি বলতে পারি না। এটিকে আমি আলাদা সমস্যা হিসেবে রেখেছি। কোনো ফ্লাইটও বাতিল হয়ে থাকলে সেটির কথা আলাদা করে জানান।",
   notFlight: "আমার কাছে যে নিয়ম আছে, তা শুধু বাতিল হওয়া ফ্লাইটের জন্য, খাবার বা সিটের মতো অন্য কিছু বাতিল হলে নয়। ফ্লাইটটিও বাতিল হয়ে থাকলে আমাকে এখানেই জানান।",
   outside: (route) => `আমার কাছে যে নিয়ম আছে, তা ভারতের ভিতরের, ভারতে আসা বা ভারত থেকে যাওয়া ফ্লাইটের জন্য। আমি যা বুঝেছি, এই ফ্লাইট (${route}) ভারত থেকে ছাড়েনি, ভারতে পৌঁছায়ওনি, তাই আপনার কী পাওনা তা আমি বলতে পারি না। এটি ভুল হলে, ফ্লাইটটি কোথা থেকে কোথায় ছিল তা জানান।`,
   askIndia: "আমার কাছে যে নিয়ম আছে, তা ভারতের ভিতরের, ভারতে আসা বা ভারত থেকে যাওয়া ফ্লাইটের জন্য। এই ফ্লাইটটি কি ভারত থেকে ছাড়ার বা ভারতে পৌঁছানোর কথা ছিল? হ্যাঁ বা না লিখুন।",
@@ -196,6 +207,7 @@ export const BN: typeof EN = {
   exceptions: "কারণটি এয়ারলাইনের নিয়ন্ত্রণের বাইরে হলে, অথবা বুকিংয়ের সময় ফোন নম্বর বা ইমেল না দিয়ে থাকলে, ক্ষতিপূরণ পাওয়া যাবে না।",
   noContact: "বুকিংয়ের সময় ফোন নম্বর বা ইমেল না দিলে ক্ষতিপূরণ পাওয়া যায় না। তবু এয়ারলাইনকে টিকিটের রিফান্ড দিতে হবে বা অন্যভাবে যাওয়ার ব্যবস্থা করার যথাযথ চেষ্টা করতে হবে, যেটি আপনি বেছে নেন।",
   extraordinary: "আপনি অন্য ফ্লাইট বা টিকিটের পুরো রিফান্ড চাইতে পারেন। আপনার বলা কারণটি সত্যিই এয়ারলাইনের নিয়ন্ত্রণের বাইরে হলে ক্ষতিপূরণ পাওয়া যাবে না। এয়ারলাইনের কাছে কারণটি লিখিতভাবে চান।",
+  causeUnclear: (quote) => `আপনি এই কারণ জানিয়েছেন: “${quote}”। এটি এয়ারলাইনের নিয়ন্ত্রণের বাইরে বলে ধরা হবে কি না, তা আমি বলতে পারি না। তাই ক্ষতিপূরণ পাওনা কি না, বা কত, তাও বলতে পারি না। এয়ারলাইনের কাছে সঠিক কারণটি লিখিতভাবে চান, আর তারা কী জানায় তা আমাকে বলুন।`,
   need: (items) => `ঠিক উত্তর দিতে আমার জানা দরকার: ${items.join("; ")}।`,
   needNotice: "ফ্লাইট ছাড়ার কত আগে এয়ারলাইন আপনাকে জানিয়েছে",
   needDuration: "ফ্লাইটটি কত সময়ের ছিল",
@@ -221,7 +233,7 @@ export const BN: typeof EN = {
 // ---------- The rule: paragraphs 3.3.1 to 3.3.4 ----------
 
 type Carrier = { name: string; origin: "indian" | "foreign" | "unknown"; said: "indian" | "foreign" | "unknown" | null };
-type Booking = { flightNumber?: string; pnr?: string; date?: string; carrier?: Carrier | null; noName?: boolean };
+type Booking = { flightNumber?: string; pnr?: string; date?: string; carrier?: Carrier | null; noName?: boolean; cause?: string };
 const FLIGHT_NUMBER = /\[(flight number|फ्लाइट नंबर|ফ্লাইট নম্বর)\]/;
 const DATE = /\[(date|तारीख|তারিখ)\]/;
 export const fillIn = (letter: string, { flightNumber, pnr, date }: Booking) =>
@@ -268,6 +280,20 @@ export function buildAnswer(facts: Facts, lang: Lang, details: Booking = {}, con
     letter.push(t.letterChoice);
     if (facts.extraordinary) letter.push(t.letterReason);
     paragraphs = [...(facts.contactMissing ? [noContact] : []), ...(facts.extraordinary ? [extraordinary] : [])];
+  } else if (facts.causeUnclear && (facts.notice === null || facts.notice === "late" || facts.missedConnection)) {
+    // Whether 3.3.2 or 3.3.4 applies depends on a cause Haq cannot place, so it claims neither.
+    namesAmount = false;
+    if (facts.notice === "late") {
+      owed.push(t.toldLate);
+      letter.push(t.letterLate);
+    } else if (!facts.notice) missing.push(t.needNotice);
+    if (missedSameTicket) {
+      owed.push(t.missed);
+      letter.push(t.letterMissed);
+    }
+    owed.push(t.choice, t.causeUnclear(details.cause ?? ""), t.exceptions);
+    letter.push(...(facts.notice ? [] : [t.letterWhen]), t.letterChoice, t.letterReason, t.letterConfirm);
+    paragraphs = [choice, late, noContact, extraordinary];
   } else if (facts.notice === "late" || missedSameTicket) {
     // 3.3.2: alternate flight, or full refund plus compensation.
     if (facts.notice === "late") {

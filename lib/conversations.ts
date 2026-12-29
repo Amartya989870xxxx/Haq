@@ -1,5 +1,5 @@
 import type { Answer } from "../components/answer-view";
-import { isQuotes, isRecord, MAX_ENTRIES, MAX_LENGTH, type CaseRecord, type Entry } from "./case-record.ts";
+import { casesOf, isAsked, isQuotes, isRecord, MAX_ENTRIES, MAX_LENGTH, type CaseRecord, type Entry } from "./case-record.ts";
 import { readDetails } from "./details.ts";
 import type { Language } from "./i18n";
 import type { Failure } from "./problem.ts";
@@ -91,7 +91,7 @@ function earlierEntries(turns: Turn[]): Entry[] {
     if (!question?.trim()) return [];
     let record: CaseRecord | null = answer?.record ?? recovered.get(id) ?? null;
     if (!record && answer?.covered && answer.quotes) record = { quotes: answer.quotes, case: answer.follows && last ? last : last + 1 };
-    last = Math.max(last, record?.case ?? 0);
+    last = Math.max(last, ...casesOf(record));
     return [{ id, question: question.slice(0, MAX_LENGTH), record }];
   });
 }
@@ -100,7 +100,7 @@ function earlierEntries(turns: Turn[]): Entry[] {
 export function takenCases(conversation: Conversation, turnId: string) {
   const at = conversation.turns.findIndex((turn) => turn.id === turnId);
   const later = new Set(conversation.turns.slice(at + 1).map(({ id }) => id));
-  return Math.max(0, ...earlierEntries(conversation.turns).map(({ id, record }) => (later.has(id) ? (record?.case ?? 0) : 0)));
+  return Math.max(0, ...earlierEntries(conversation.turns).map(({ id, record }) => (later.has(id) ? Math.max(0, ...casesOf(record)) : 0)));
 }
 
 // A long conversation is sent in part. What opened each problem, where each fact, booking detail
@@ -114,29 +114,34 @@ export function previousMessages(conversation: Conversation, turnId: string): En
   const first = new Map<string, number>();
   const last = new Map<string, number>();
   const replies: number[] = [];
-  entries.forEach(({ question, record }, i) => {
-    if (!record && i === 0) replies.push(i); // perhaps the grievance itself
-    if (!record?.case) return;
-    const { status = "not_said", reached = "not_said" } = record.understanding ?? {};
-    const said = [
-      ...Object.keys(record.quotes).filter((key) => record.quotes[key]),
-      ...Object.keys(readDetails(question)),
-      ...[status, reached].filter((word) => word !== "not_said"),
-    ];
-    if (record.asks && record.asks !== "date") replies.push(i, i + 1); // a date is kept as a fact below
-    if (record.settles) for (let at = i; at === i || entries[at]?.record?.asked; at--) replies.push(at);
-    else if (!Object.keys(record.quotes).length) replies.push(i); // a plain yes or no
-    for (const key of ["", ...said].map((name) => `${record.case} ${name}`)) {
-      if (!first.has(key)) first.set(key, i);
-      if (said.length) last.set(key, i);
+  entries.forEach((entry, i) => {
+    if (!entry.record && i === 0) replies.push(i); // perhaps the grievance itself
+    // Each part of a message about several problems counts for its own.
+    for (const { text: question, ...record } of entry.record?.parts ?? [{ text: entry.question, ...entry.record! }]) {
+      if (!record.case) continue;
+      const { status = "not_said", reached = "not_said" } = record.understanding ?? {};
+      const said = [
+        ...Object.keys(record.quotes).filter((key) => record.quotes[key]),
+        ...Object.keys(readDetails(question)),
+        ...[status, reached].filter((word) => word !== "not_said"),
+      ];
+      if (record.asks && record.asks !== "date") replies.push(i, i + 1); // a date is kept as a fact below
+      if (entry.record!.settles) for (let at = i; at === i || isAsked(entries[at]?.record); at--) replies.push(at);
+      else if (!Object.keys(record.quotes).length) replies.push(i); // a plain yes or no
+      for (const key of [record.case, ...(record.also ?? [])].flatMap((id) => ["", ...said].map((name) => `${id} ${name}`))) {
+        if (!first.has(key)) first.set(key, i);
+        if (said.length) last.set(key, i);
+      }
     }
   });
+  // A message moved to another problem means nothing without the one that moved it, or the other way round.
+  const moves = entries.flatMap(({ record }, i) => (record?.moves ? [i, entries.findIndex(({ id }) => id === record.moves!.entry)] : [])).filter((i) => i >= 0);
   const needed = new Set([...replies, ...first.values(), ...last.values()]);
   const opened = new Set([...first].filter(([key]) => key.endsWith(" ")).map(([, i]) => i));
-  const importance = entries.map((_, i) => (opened.has(i) ? 3 : needed.has(i) ? 2 : i >= entries.length - RECENT ? 1 : 0));
+  const importance = entries.map((_, i) => (opened.has(i) || moves.includes(i) ? 3 : needed.has(i) ? 2 : i >= entries.length - RECENT ? 1 : 0));
   const kept = new Set(entries.map((_, i) => i).sort((a, b) => importance[b] - importance[a] || b - a).slice(0, MAX_ENTRIES));
   // Cut between a question from Haq and its answer, the answer means nothing.
-  return entries.filter(({ record }, i) => kept.has(i) && !(record?.settles && !kept.has(i - 1)));
+  return entries.filter(({ record }, i) => kept.has(i) && !(record?.settles && !kept.has(i - 1)) && !(record?.moves && !entries.some(({ id }, at) => id === record.moves!.entry && kept.has(at))));
 }
 
 // Closing the page stops work in progress. A question can be tried again; unwritten speech is gone.

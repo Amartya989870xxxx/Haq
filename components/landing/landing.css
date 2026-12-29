@@ -555,12 +555,16 @@ html:has(.landing) {
   margin-top: 6vw;
 }
 
+/* Only the distance that the stage stays in view for. The last value is the height of .steps-stage. */
 .step-markers {
   position: absolute;
-  inset: 0;
+  inset: 0 0 max(100svh, 38rem);
 }
 
+/* Each begins in the middle of its step's share, which is where its number leads. */
 .step-markers span {
+  position: relative;
+  top: calc(50% / var(--count));
   display: block;
   height: calc(100% / var(--count));
 }

@@ -39,7 +39,6 @@ export function Sidebar({ open, onHide, onNew, onGuide, ...list }: Props) {
           <Icon name="guide" />
           {t.guide.open}
         </button>
-        <p className="shrink-0 px-3 pt-2 text-base leading-snug text-slate">{t.privacy}</p>
       </div>
     </aside>
   );

@@ -34,6 +34,8 @@ const SECURITY_HEADERS = {
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   headers: async () => [{ source: "/:path*", headers: Object.entries(SECURITY_HEADERS).map(([key, value]) => ({ key, value })) }],
+  // Only for `next dev`, which otherwise refuses its scripts to this address: the page shows, and nothing on it works.
+  allowedDevOrigins: ["127.0.0.1"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

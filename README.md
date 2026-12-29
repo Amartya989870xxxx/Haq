@@ -1,36 +1,268 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Haq
 
-## Getting Started
+**Your problem deserves a resolution.**
 
-First, run the development server:
+When something goes wrong, most people in India do not know what they are owed, who to complain to, or what to do when the first complaint is ignored. The rules exist, but they sit in long official documents, mostly in English.
+
+Haq lets you say what happened, by voice or text, in English, Hindi or Bengali. It works out the facts, asks when something is unclear, explains what the official rule says, drafts the complaint, and helps with the next step.
+
+> **Scope today:** Haq is a prototype that covers one kind of grievance: **flights cancelled by the airline**. The wider goal is resolving consumer grievances across India. Its legal rule has not yet been reviewed by a qualified person, so a production build does not give legal answers. See [Limitations](#legal-and-safety-limitations).
+
+<p align="center">
+  <img src="components/landing/screens/desk-answer.webp" alt="Haq explains a cancelled flight and asks for the details that are missing" width="720">
+</p>
+<p align="center">
+  <img src="components/landing/screens/phone-home-bn.webp" alt="Haq's start page in Bengali on a phone" width="220">
+  <img src="components/landing/screens/phone-steps-hi.webp" alt="Next steps and a complaint letter in Hindi on a phone" width="220">
+</p>
+
+## What it does
+
+- **Three languages.** English, Hindi and Bengali, including Hindi and Bengali typed in Latin letters.
+- **Voice.** Speak instead of typing. The recording becomes text that is answered like any other message.
+- **Fact extraction.** Finds the notice period, flight time, cause, airline, route and dates, each tied to the person's own words.
+- **Separate cases.** Several problems can be discussed in one conversation. If a message could belong to more than one, Haq asks.
+- **Corrections.** A later message can replace or withdraw an earlier fact. The history stays.
+- **Sourced guidance.** Every rule comes from a register of official documents and passes a legal gate before use.
+- **Complaints.** Drafts a letter, lists the evidence to keep, and gives the next step: airline, nodal officer, appellate authority, then AirSewa.
+- **Gmail drafts (optional).** Saves the letter as a draft in the person's own Gmail. Haq has no code that sends or reads email.
+
+## User journey
+
+```mermaid
+flowchart TD
+    A([Person describes the problem]) --> B{Rule allowed by<br/>the legal gate?}
+    B -- No --> W[Says the answer is waiting<br/>for a legal check]
+    B -- Yes --> C[Understand the message<br/>and extract facts]
+    C --> D{Clear, and clearly<br/>about one case?}
+    D -- No --> Q[Ask the person]
+    Q --> C
+    D -- Yes --> E[Record facts in the case]
+    E --> F{Does Haq cover it?}
+    F -- No --> X[Says so]
+    F -- Yes --> G{Fact missing that<br/>changes the answer?}
+    G -- Yes --> H[Explain what is known<br/>and ask for the rest]
+    H --> C
+    G -- No --> I[Explain the rule,<br/>the evidence to keep<br/>and where to complain]
+    I --> J[Prepare a complaint draft]
+    J --> K[/Person checks it and<br/>submits it outside Haq/]
+    K --> L[Person tells Haq<br/>what happened]
+    L --> M{Resolved?}
+    M -- No --> N[Work out the next step]
+    N --> J
+    M -- Yes --> O([Outcome recorded])
+```
+
+**Haq prepares. The person submits.** Haq never files a complaint, and it only knows what the airline replied if the person says so.
+
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph Browser
+        UI["Landing page and assistant<br/>app/ and components/"]
+        LS[("localStorage<br/>conversations")]
+        UI <--> LS
+    end
+
+    subgraph Server["Next.js route handlers"]
+        GUARD["Request checks and limits<br/>lib/guard"]
+        ANS["/api/answer"]
+        VOICE["/api/transcribe"]
+        GMAIL["/api/gmail/*"]
+        GUARD --> ANS
+        GUARD --> VOICE
+    end
+
+    subgraph Logic["Application code, no model"]
+        GATE{"Legal gate<br/>mayAnswer"}
+        READ["Check and place facts<br/>facts, understand, attribution"]
+        CASE["Rebuild cases and claims<br/>case, ledger, states"]
+        REPLY["Choose fixed wording<br/>reply, answer"]
+        READ --> CASE --> REPLY
+    end
+
+    REG["Register<br/>sources, rules, contacts"]
+    LLM["Sarvam 105B"]
+    STT["Saaras v4"]
+    GOOGLE["Google OAuth and<br/>Gmail drafts"]
+    LIMITS[("Limit counts<br/>Upstash Redis, or<br/>memory in development")]
+    TOKENS[("Encrypted Gmail sessions<br/>local file or Upstash Redis")]
+
+    UI -->|message and history| GUARD
+    UI -->|recording| GUARD
+    UI -->|letter| GMAIL
+    ANS --> GATE
+    GATE -->|allowed| READ
+    REPLY -->|reply and letter| UI
+    READ <-->|quotes and labels| LLM
+    VOICE --> STT
+    REG --> GATE
+    REG --> REPLY
+    GUARD <--> LIMITS
+    GMAIL --> GOOGLE
+    GMAIL <--> TOKENS
+```
+
+**Where data is kept**
+
+| Data | Place |
+|---|---|
+| Conversations | The person's own browser (`localStorage`), unencrypted. There is no conversation database |
+| Cases and facts | Not stored on the server. Rebuilt from the conversation on every request |
+| Usage counts | Upstash Redis on a deployed site, memory in development |
+| Gmail permission | Encrypted with AES-256-GCM on the server for up to 7 days. The browser gets only an HttpOnly cookie with a random ID |
+
+The Upstash code exists, but it has not yet been tested against a real Upstash database.
+
+## Fact lifecycle
+
+Every fact is a *claim* with a status ([`lib/ledger.ts`](lib/ledger.ts)).
+
+```mermaid
+stateDiagram-v2
+    state "Pending confirmation" as Pending
+    state "Facts that stand" as Stands {
+        Reported
+        Inferred
+        Confirmed
+    }
+    [*] --> Reported: the person's words say it
+    [*] --> Inferred: only the model reads it, and nothing rests on it
+    [*] --> Pending: it matters, but is not certain
+    Pending --> Confirmed: the person says yes
+    Pending --> Withdrawn: the person says no
+    Stands --> Corrected: a later message replaces it
+    Stands --> Withdrawn: the person takes it back
+```
+
+- **No silent promotion.** There is no path from inferred to confirmed. If an unclear reading would affect a right, an amount or a step, Haq asks, and only the person's answer confirms it.
+- **Provenance.** Each claim keeps the message and words it came from, who read it (code, model, both or the person), and why it belongs to that case.
+- **History.** A change adds a new claim. The old one stays in the record, marked as corrected or withdrawn, and a corrected one points to its replacement.
+- **Repeatable.** The same conversation always rebuilds the same claims.
+
+## How Haq uses Sarvam AI
+
+| Model | Used for | Where |
+|---|---|---|
+| **Sarvam 105B** (`sarvam-105b`) | Extracts quotes that state facts, and labels what a message says and asks for | [`app/api/answer/route.ts`](app/api/answer/route.ts), [`lib/understand.ts`](lib/understand.ts) |
+| **Saaras** (`saaras:v4`) | Speech to text, with automatic language detection and mixed-language speech | [`app/api/transcribe/route.ts`](app/api/transcribe/route.ts) |
+
+**Sarvam reads. Code decides.** Sarvam 105B does not write Haq's replies.
+
+1. **Sarvam 105B** returns JSON: quotes copied from the message, and labels from fixed lists, such as "flight delayed" or "wants a contact".
+2. **Code checks it.** A quote must appear in the person's message. A label that matters must fit the person's own words, or Haq asks.
+3. **Code works out the case:** which case the message belongs to, which facts stand, whether the rule applies, and what comes next.
+4. **Code selects the reply** from fixed sentences in English, Hindi and Bengali, and fills in checked details. Rights, amounts, contacts and letters come only from this step.
+
+Given the same model output, conversation and date, steps 2 to 4 always give the same reply. Sarvam's reading can still be wrong, which is why it is checked and [evaluated](docs/evaluation.md).
+
+Some messages need no Sarvam call, such as a "yes" to Haq's question or "Did you send it?". A new grievance needs Sarvam 105B, and voice needs Saaras. All calls are made on the server.
+
+## Tech stack
+
+| Area | Used |
+|---|---|
+| App | Next.js 16 (App Router), React 19, TypeScript 5 |
+| Styling | Tailwind CSS 4 and plain CSS |
+| AI | Sarvam 105B and Saaras, called over HTTPS |
+| Services | Google OAuth and Gmail API (optional), Upstash Redis REST API (deployed sites) |
+| Quality | Node.js test runner, ESLint 10, browser tests that drive an installed Chrome |
+
+The only runtime packages are `next`, `react` and `react-dom`.
+
+## Run it locally
+
+You need:
+
+- Git and npm
+- **Node.js 24.** Every check below passes on 24.22.3, and on 26.8.2, the development version. Version 22.21.1 passes all but the browser test command, whose time limit works differently there. The tests do not run on 22.16 or 20.
+- A [Sarvam API key](https://docs.sarvam.ai)
+
+```bash
+git clone https://github.com/Amartya989870xxxx/Haq.git
+cd Haq
+npm install
+```
+
+Create a file named `.env.local` in the project folder. Git ignores it.
+
+```bash
+SARVAM_API_KEY=your_key_here
+```
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://localhost:3000>. In development, answers are shown with the label "Not yet legally reviewed".
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+<details>
+<summary><b>Optional settings</b></summary>
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Settings | For |
+|---|---|
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `APP_ORIGIN`, `GMAIL_TOKEN_KEY`, `GMAIL_STORE` | Gmail drafts. Without them, the Gmail controls stay hidden. See [docs/gmail.md](docs/gmail.md) |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Usage limits. Required on a deployed site |
+| `HAQ_ANSWERS_PER_MINUTE` and similar | Changing the limits. See [docs/security.md](docs/security.md) |
 
-## Learn More
+</details>
 
-To learn more about Next.js, take a look at the following resources:
+**Checks**
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm test                # unit and route tests, with Sarvam's output faked
+npm run lint
+npm run build
+npx tsc --noEmit        # types. After a build, which generates files it needs
+npm run test:browser    # after a build. Needs Chrome, and uses fake Sarvam and Google services
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Off macOS, set `CHROME` to the path of your Chrome program for the browser tests.
 
-## Deploy on Vercel
+## Project structure
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```text
+app/
+  page.tsx            Landing page
+  app/page.tsx        The assistant
+  api/answer/         Understands a message and builds the reply
+  api/transcribe/     Speech to text
+  api/gmail/          Connect, save a draft, disconnect
+components/           Assistant interface, and landing/ for the landing page
+lib/
+  facts.ts            Reads and checks facts in the person's words
+  understand.ts       What a follow-up message is about
+  attribution.ts      Which case a message belongs to
+  case.ts             Rebuilds a case from the conversation
+  ledger.ts           Claims, their status and provenance
+  states.ts           Money, complaint and case status, kept apart
+  answer.ts, reply.ts Fixed wording, letters and next steps
+  register/           Official sources, rules, contacts and the legal gate
+  guard/              Limits, request checks, safe logging, Sarvam calls
+  gmail/              OAuth, encryption and drafts
+  i18n/               Interface text in three languages
+docs/                 Register, security, Gmail, deployment, evaluation, translations
+e2e/                  Browser tests
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Legal and safety limitations
+
+- **Haq is not a law firm** and does not replace a qualified lawyer.
+- **One rule.** Haq holds only the cancellation part of the DGCA rule on flight disruptions (Civil Aviation Requirements, Section 3, Series M, Part IV, Revision 4). Delays, denied boarding, trains, banking and shopping are not covered.
+- **The legal gate is closed in production.** A rule needs a verified source, a working implementation, review by a qualified person and approval by the owner. This rule has the first two. See [docs/register.md](docs/register.md).
+- **A prepared complaint is not a submitted one.** Haq cannot submit it or check whether it was sent.
+- **Statuses stay separate.** An acknowledgement is not a decision, unpaid money is not a refusal, and a refund does not by itself mean the case is resolved.
+- **Airline details are incomplete.** Not every airline name has been checked against a DGCA source. For an airline Haq does not recognise, it names no amount.
+
+## Status
+
+| Implemented | Under validation | Not ready for production |
+|---|---|---|
+| Text and voice in three languages | Understanding of real messages: the latest evaluation did **not** meet its target ([results](docs/evaluation.md)) | Human legal review and approval |
+| Cases, corrections and follow-ups for cancelled flights | Fluent review of the Hindi and Bengali wording ([list](docs/translation-review.md)) | Usage limits on a real Vercel and Upstash deployment |
+| Complaint letters and next steps | Checking of the airline lists | Privacy notice, and a review of unencrypted conversations in the browser |
+| Gmail drafts, as a local prototype | | Google's verification for Gmail access |
+| Usage limits, request checks and private logging | | Remaining gaps in [docs/security.md](docs/security.md) |
+
+**Next:** pass a new evaluation on unseen messages, complete the legal and language reviews, and test a protected preview ([docs/deployment.md](docs/deployment.md)). More kinds of grievance come after that, each with its own verified source and review.

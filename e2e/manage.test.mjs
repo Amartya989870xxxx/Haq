@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ask, button, open, questions, sleep } from "./browser.mjs";
 
-const A = ["My flight was cancelled 3 hours before departure", "It was a 2 hour flight"];
+const A = ["The airline cancelled my flight 3 hours before departure", "It was a 2 hour flight"];
 const B = ["The airline cancelled my flight 5 days before departure"];
 
 for (const width of [1280, 320, 375, 390]) {

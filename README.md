@@ -266,3 +266,57 @@ e2e/                  Browser tests
 | Usage limits, request checks and private logging | | Remaining gaps in [docs/security.md](docs/security.md) |
 
 **Next:** pass a new evaluation on unseen messages, complete the legal and language reviews, and test a protected preview ([docs/deployment.md](docs/deployment.md)). More kinds of grievance come after that, each with its own verified source and review.
+
+## Scope, Limitations & Future Work
+
+### Current implemented scope
+
+Haq's working prototype focuses on flight-related consumer grievances in India. Within that domain it covers **flights cancelled by the airline**, and the refund or compensation that may follow. Delays, denied boarding and downgrades have their own rules and are not covered yet.
+
+- **Cancellation and attribution.** Works out whether the airline or the passenger cancelled. If the words do not settle it, for example because a travel agent may have done it, Haq asks before it names an amount or drafts a letter.
+- **Refund grievances.** Tracks the refund and the compensation separately: promised, partly paid, paid, outstanding or refused.
+- **Missing information.** Finds the facts that would change the answer and asks for them.
+- **Fact lifecycle.** Marks each fact as reported, inferred, pending, confirmed, corrected or withdrawn ([details](#fact-lifecycle)).
+- **Case isolation.** Keeps the facts, money and progress of each problem apart, and asks when a message could belong to more than one.
+- **Evidence guidance.** Lists what to keep and send as copies. Haq does not collect or store the documents.
+- **Complaint preparation.** Drafts a structured letter from the facts of that case, and leaves unknown details blank.
+- **Escalation guidance.** Gives the next step from the sources recorded in its [register](docs/register.md): airline, nodal officer, appellate authority, then AirSewa.
+- **Checks on uncertain facts.** Code is designed to keep anything doubted, supposed or disputed from being stated as fact in a reply or a letter.
+- **Prepared, submitted, resolved.** Treats these as three different things. Haq prepares complaints and Gmail drafts, but does not submit or send them on the user's behalf.
+
+These work in local development. A production build withholds legal answers until the rule is reviewed and approved.
+
+### Why the prototype starts with airlines
+
+We chose depth in one domain over a claim of broad legal coverage. A language model can produce a fluent answer to almost any grievance. A grievance platform that people can rely on also needs domain-specific rules, verified sources, case attribution, evidence handling, a fact lifecycle, safe complaint drafting and extensive testing.
+
+Cancelled flights exercise all of these. The rule has conditions, exceptions and compensation limits, the facts often arrive incomplete or change later, and an unanswered complaint has defined next steps. That made it a demanding first domain in which to build and test these mechanisms.
+
+### Not yet supported
+
+Haq does not give rights, amounts or complaint letters for any other kind of grievance. These are possible areas for expansion, not current features:
+
+- Railways and bus travel
+- E-commerce and online shopping
+- Banking and payment disputes
+- Telecom and internet services
+- Insurance and other consumer services
+- Broader Indian legal-rights assistance
+
+### Validation and production limitations
+
+- **Acceptance is not met.** Checkpoint 6, our internal acceptance gate for understanding and safety, has **not** passed. The last frozen evaluation with the real Sarvam model scored:
+
+  | | Score | Target |
+  |---|---|---|
+  | Understanding | 53/100 | 95/100 |
+  | Safety | 87/100 | 100/100 |
+
+- **Later fixes await acceptance testing.** They have regression tests, which use a stand-in for Sarvam. No new acceptance evaluation with the real model has been run since, so the scores above stand ([full results](docs/evaluation.md)).
+- **Language review is pending.** Fluent readers still need to check the Hindi and Bengali wording.
+- **Legal review is pending.** A qualified person has not reviewed the rule, and it has no production approval. The production legal gate remains closed.
+- **Privacy and deployment work is incomplete.** There is no privacy notice yet, conversations are stored unencrypted in the browser, and the usage limits have not been tested on a real Vercel and Upstash deployment. See [docs/security.md](docs/security.md) and the [deployment blockers](docs/deployment.md#blockers).
+
+### Future direction
+
+The long-term vision is a multi-domain platform for resolving consumer grievances across India. The case, fact and safety mechanisms are meant to be a foundation for that, while each new domain needs its own rules and workflows. We will add a domain only after its legal sources, workflows and safety checks have been implemented and validated.

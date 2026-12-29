@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { ask, button, open } from "./browser.mjs";
 
 const NOTICE = "document.querySelector('[data-gmail-off]')";
-const TITLE = "Gmail integration — Currently unavailable";
+const TITLE = "Gmail integration: Currently unavailable";
 const TEXT = ["Gmail connection is temporarily disabled while we complete account security and privacy safeguards.", "You can still share relevant booking details, cancellation messages, or other evidence directly in your conversation with Haq."];
 // The test server has Gmail. The page asks about it only after a language is chosen, so this answer comes first.
 const OFF = `(() => { const real = window.fetch; window.fetch = (url, init) => /gmail\\/status/.test(url) ? Promise.resolve(Response.json({ available: false, connected: false })) : real(url, init); })()`;

@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { ask, button, open } from "./browser.mjs";
 
 const NOTICE = "document.querySelector('[data-beta]')";
-const TITLE = "Haq Airline Beta — Experimental Feature";
+const TITLE = "Haq Airline Beta: Experimental Feature";
 const TEXT = "Haq's airline grievance assistant is currently under development. Its responses may contain incomplete or inaccurate information and should not be treated as verified legal advice. Please verify important information with official sources before taking action.";
 const OPEN = `(() => { const real = window.fetch; window.fetch = async (url, init) => {
   if (String(url).endsWith("/api/beta")) return Response.json({ airline: true });

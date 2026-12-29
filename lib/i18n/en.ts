@@ -86,7 +86,7 @@ export const en = {
   },
 
   beta: {
-    name: "Haq Airline Beta — Experimental Feature",
+    name: "Haq Airline Beta: Experimental Feature",
     text: "Haq's airline grievance assistant is currently under development. Its responses may contain incomplete or inaccurate information and should not be treated as verified legal advice. Please verify important information with official sources before taking action.",
     sent: "Your messages are sent to Sarvam AI to pick out the facts. Don’t enter ID numbers, card or bank details.",
     label: "Beta response",
